@@ -88,7 +88,7 @@
 
 ## DB 스키마
 
-Supabase(PostgreSQL)를 사용합니다. 전체 SQL과 접근 권한(RLS)은 [supabase/schema.sql](supabase/schema.sql)에 있습니다.
+Supabase(PostgreSQL)를 사용합니다. 전체 SQL과 접근 권한(RLS)은 [supabase/migrations](supabase/migrations)에 있습니다.
 
 ```mermaid
 erDiagram

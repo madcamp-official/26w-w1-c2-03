@@ -1,9 +1,8 @@
 -- ============================================================
 -- 모여(MOYEO) DB 스키마 1차 (필수 기능)
--- 사용법: Supabase > SQL Editor > New query에 전체를 붙여넣고 Run (한 번만)
--- 중간에 오류가 나면 아무것도 만들어지지 않으니, 고친 뒤 다시 실행하면 됩니다.
+-- 2027-01-01에 SQL Editor로 moyeo 프로젝트에 적용함.
+-- 이 파일은 고치지 말고, DB를 바꿀 때는 새 migration 파일을 추가할 것
 -- ============================================================
-begin;
 
 -- ------------------------------------------------------------
 -- 1. 표 만들기
@@ -611,5 +610,3 @@ create policy "방문 순서 편집" on public.itinerary_items for all to authen
 create policy "경로 보기" on public.member_routes for select to authenticated using (private.is_member(trip_id));
 create policy "경로 저장" on public.member_routes for all to authenticated
   using (private.can_edit(trip_id)) with check (private.can_edit(trip_id));
-
-commit;

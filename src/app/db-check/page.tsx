@@ -40,7 +40,7 @@ async function Result() {
 
 function explain(code: string, message: string) {
   if (code === "PGRST202") {
-    return "연결은 됐지만 DB 함수가 없어요. supabase/schema.sql을 SQL Editor에서 실행했는지 확인해 주세요.";
+    return "연결은 됐지만 DB 함수가 없어요. supabase/migrations의 SQL이 적용됐는지 확인해 주세요.";
   }
   if (/api key|jwt/i.test(message)) return "공개 키가 맞지 않아요.";
   if (/fetch failed/i.test(message)) return "주소에 접속할 수 없어요. Project URL을 확인해 주세요.";
