@@ -2,7 +2,7 @@
 
 > 여러 사람의 취향과 조건을 모아 국내 여행 일정과 이동 경로를 만들고, 준비부터 경비 정산까지 함께 관리하는 AI 그룹 여행 플래너
 
-현재 기획과 화면 설계 단계이며, 개발은 아직 시작 전입니다. (2027-01-01 기준)
+현재 기획과 설계를 마치고 개발을 시작하는 단계입니다. (2027-01-01 기준)
 
 ---
 
@@ -88,24 +88,58 @@
 
 ## DB 스키마
 
-<!-- ERD 이미지 또는 테이블 정의 -->
+Supabase(PostgreSQL)를 사용합니다. 전체 SQL과 접근 권한(RLS)은 [supabase/schema.sql](supabase/schema.sql)에 있습니다.
 
-설계 예정입니다.
+```mermaid
+erDiagram
+  profiles ||--o{ trip_members : "참여"
+  trips ||--o{ trip_members : "구성원"
+  trips ||--o{ trip_steps : "6단계 상태"
+  trips ||--o{ destinations : "여행지 후보"
+  destinations ||--o{ destination_votes : "투표"
+  trips ||--o{ places : "희망 장소"
+  places ||--o{ place_picks : "선택"
+  trips ||--o{ accommodations : "숙소 후보"
+  accommodations ||--o{ accommodation_votes : "투표"
+  trips ||--o{ itineraries : "A/B/C 일정"
+  itineraries ||--o{ itinerary_items : "방문 순서"
+  trip_members ||--o{ member_routes : "이동 경로"
+```
 
 ### 테이블 목록
 
 | 테이블명 | 설명 |
 |---|---|
-|  |  |
-|  |  |
+| `profiles` | 사용자 이름, 사진 |
+| `trips` | 여행 기본 정보, 확정된 여행지·숙소·일정 |
+| `trip_members` | 구성원의 권한, 출발지, 여행 조건 |
+| `trip_steps` | 여행 계획 6단계의 진행 상태 |
+| `destinations`, `destination_votes` | 여행지 후보와 투표 |
+| `places`, `place_picks` | 희망 장소와 구성원별 선택 |
+| `accommodations`, `accommodation_votes` | 숙소 후보와 투표 |
+| `itineraries`, `itinerary_items` | AI 일정 A/B/C와 방문 순서 |
+| `member_routes` | 구성원별 이동시간, 교통비 |
 
 ### 주요 테이블 스키마
 
+가장 중심이 되는 두 표의 핵심 컬럼입니다.
+
 ```sql
--- 예시
-CREATE TABLE users (
-  id INT PRIMARY KEY AUTO_INCREMENT,
-  ...
+create table trips (
+  id           uuid primary key default gen_random_uuid(),
+  title        text not null,
+  start_date   date not null,
+  end_date     date not null,
+  headcount    int  not null,
+  invite_code  text not null unique
+);
+
+create table trip_members (
+  trip_id          uuid references trips (id),
+  user_id          uuid references profiles (id),
+  role             text not null default 'editor', -- owner, editor, viewer
+  departure_place  text,
+  primary key (trip_id, user_id)
 );
 ```
 
@@ -113,14 +147,25 @@ CREATE TABLE users (
 
 ## API 문서
 
-설계 예정입니다.
+주요 API이며, 초대 정보 조회를 뺀 모든 요청에 로그인이 필요합니다. 여행 안의 API는 모두 `/api/trips/:id` 아래에 있습니다.
 
 | Method | Endpoint | 설명 | 요청 | 응답 | 인증 |
 |---|---|---|---|---|---|
-| GET |  |  |  |  |  |
-| POST |  |  |  |  |  |
-| PUT |  |  |  |  |  |
-| DELETE |  |  |  |  |  |
+| GET | `/api/trips` | 내 여행 목록 | filter | 여행 목록 | O |
+| POST | `/api/trips` | 여행 만들기 | 여행명, 날짜, 인원 | 여행 id | O |
+| PATCH | `/api/trips/:id` | 여행 수정, 후보 확정 | 바꿀 값 | 여행 정보 | O |
+| GET | `/api/invites/:code` | 초대 정보 | 없음 | 여행명, 초대자, 날짜, 인원 | X |
+| POST | `/api/invites/:code/join` | 초대 참여 | 없음 | 여행 id | O |
+| PATCH | `.../members/me` | 내 출발지와 조건 입력 | 출발지, 이동수단, 취향, 예산 | 내 조건 | O |
+| POST | `.../destinations` | 여행지 후보 추가 | 이름 | 후보 | O |
+| PUT | `.../destination-vote` | 여행지 투표 | 후보 id | 투표 결과 | O |
+| POST | `.../places/recommend` | 장소 TOP 10 추천 | 분류 | 장소 10개 | O |
+| PUT | `.../places/:placeId/pick` | 희망 장소 선택 | 없음 | 선택 결과 | O |
+| PUT | `.../accommodation-vote` | 숙소 투표 | 숙소 id | 투표 결과 | O |
+| POST | `.../itineraries/generate` | AI 일정 생성 | 없음 | A/B/C 일정 | O |
+| PUT | `.../itineraries/:itineraryId/items` | 일정 편집 | 방문 순서 | 방문 순서 | O |
+| POST | `.../routes/calculate` | 이동시간, 교통비 계산 | 목적지 | 구성원별 경로 | O |
+| GET | `.../reservations` | 예약 필요 항목 | 없음 | 장소, 숙소, 예약 상태 | O |
 
 ---
 
@@ -133,10 +178,10 @@ CREATE TABLE users (
 
 ```bash
 # 환경 설정
-cp .env.example .env
+cp .env.example .env.local   # Supabase 주소와 공개 키 입력
 
 # 의존성 설치
-npm install   # 또는 pip install -r requirements.txt 등
+npm install
 
 # 실행
 npm run dev

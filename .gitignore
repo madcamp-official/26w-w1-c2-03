@@ -54,3 +54,8 @@ DerivedDataCache/
 
 # Godot
 .godot/
+
+# Next.js / Vercel
+next-env.d.ts
+*.tsbuildinfo
+.vercel
