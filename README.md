@@ -92,19 +92,95 @@ Supabase(PostgreSQL)를 사용합니다. 전체 SQL과 접근 권한(RLS)은 [su
 
 ```mermaid
 erDiagram
-  profiles ||--o{ trip_members : "참여"
+  profiles ||--o{ trip_members : "여행에 참여"
   trips ||--o{ trip_members : "구성원"
-  trips ||--o{ trip_steps : "6단계 상태"
+  trips ||--|{ trip_steps : "6단계 상태"
   trips ||--o{ destinations : "여행지 후보"
-  destinations ||--o{ destination_votes : "투표"
   trips ||--o{ places : "희망 장소"
-  places ||--o{ place_picks : "선택"
   trips ||--o{ accommodations : "숙소 후보"
-  accommodations ||--o{ accommodation_votes : "투표"
   trips ||--o{ itineraries : "A/B/C 일정"
+  destinations |o--o{ places : "이 지역의 장소"
+  destinations |o--o{ accommodations : "이 지역의 숙소"
+  trip_members ||--o| destination_votes : "한 표"
+  destinations ||--o{ destination_votes : "받은 표"
+  trip_members ||--o{ place_picks : "고른 장소"
+  places ||--o{ place_picks : "고른 사람"
+  trip_members ||--o| accommodation_votes : "한 표"
+  accommodations ||--o{ accommodation_votes : "받은 표"
   itineraries ||--o{ itinerary_items : "방문 순서"
+  places |o--o{ itinerary_items : "방문할 장소"
+  accommodations |o--o{ itinerary_items : "묵을 숙소"
   trip_members ||--o{ member_routes : "이동 경로"
+  destinations |o--o{ member_routes : "후보까지 경로"
+  trips |o--o| destinations : "확정"
+  trips |o--o| accommodations : "확정"
+  trips |o--o| itineraries : "확정"
+
+  profiles {
+    uuid id PK
+  }
+  trips {
+    uuid id PK
+    uuid destination_id FK "확정한 여행지"
+    uuid accommodation_id FK "확정한 숙소"
+    uuid itinerary_id FK "확정한 일정"
+  }
+  trip_members {
+    uuid trip_id PK, FK
+    uuid user_id PK, FK
+  }
+  trip_steps {
+    uuid trip_id PK, FK
+    int step PK
+  }
+  destinations {
+    uuid id PK
+    uuid trip_id FK
+  }
+  destination_votes {
+    uuid trip_id PK, FK
+    uuid user_id PK, FK
+    uuid destination_id FK
+  }
+  places {
+    uuid id PK
+    uuid trip_id FK
+    uuid destination_id FK
+  }
+  place_picks {
+    uuid place_id PK, FK
+    uuid user_id PK, FK
+    uuid trip_id FK
+  }
+  accommodations {
+    uuid id PK
+    uuid trip_id FK
+    uuid destination_id FK
+  }
+  accommodation_votes {
+    uuid trip_id PK, FK
+    uuid user_id PK, FK
+    uuid accommodation_id FK
+  }
+  itineraries {
+    uuid id PK
+    uuid trip_id FK
+  }
+  itinerary_items {
+    uuid id PK
+    uuid itinerary_id FK
+    uuid place_id FK
+    uuid accommodation_id FK
+  }
+  member_routes {
+    uuid id PK
+    uuid trip_id FK
+    uuid user_id FK
+    uuid destination_id FK
+  }
 ```
+
+PK는 각 줄의 고유 번호, FK는 다른 표를 가리키는 값입니다.
 
 ### 테이블 목록
 
