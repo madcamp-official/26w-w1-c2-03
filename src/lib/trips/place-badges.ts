@@ -16,7 +16,7 @@ export type PlaceTrustBadge = {
  */
 export type SocialPopularityEvidence = {
   verified: true;
-  score: number; // 동일 지역·카테고리·관측 기간 내 정규화된 0~100 화제성 점수
+  score: number; // 지역 해시태그 인기 게시물 표본 안에서 계산한 상대 화제성 점수(0~100)
   postCount: number; // 분석에 실제 사용한 공개 게시물 표본 수
   windowDays: number; // 최근 관측 기간(일)
   measuredAt: string; // ISO 날짜/시각
