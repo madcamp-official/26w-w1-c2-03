@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import Script from "next/script";
 import { Badge, buttonClass, Card, Chip, Empty, ErrorText, inputClass, labelClass, Photo, SectionTitle } from "@/components/ui";
 import { callApi } from "@/lib/call-api";
 import { formatWon, mapLink } from "@/lib/format";
@@ -82,7 +83,7 @@ export function PlacesBoard({
             <ul className="grid gap-4 sm:grid-cols-2">
               {saved.map((place) => (
                 <li key={place.id} className="flex flex-col gap-3 rounded-xl border border-line p-4">
-                  <SpotInfo spot={place} officialSource={Boolean(place.external_id)} />
+                  <SpotInfo spot={place} />
                   <PlaceSocialLinks tripId={tripId} placeId={place.id} canEdit={canEdit} />
                   {place.description && <p className="text-sm break-words text-sub">{place.description}</p>}
                   {place.cost_per_person !== null && (
@@ -127,7 +128,7 @@ export function PlacesBoard({
               <ul className="grid gap-4 sm:grid-cols-2">
                 {fresh.map((spot) => (
                   <li key={spot.external_id} className="flex flex-col justify-between gap-3 rounded-xl border border-line p-4">
-                    <SpotInfo spot={spot} officialSource />
+                    <SpotInfo spot={spot} />
                     <button type="button" disabled={busy} onClick={() => addSpot(spot)} className={buttonClass("outline")}>
                       담고 선택하기
                     </button>
@@ -161,29 +162,12 @@ export function PlacesBoard({
   );
 }
 
-export function SpotInfo({
-  spot,
-  officialSource = false,
-}: {
-  spot: Pick<Spot, "name" | "address" | "phone" | "image_url">;
-  officialSource?: boolean;
-}) {
+export function SpotInfo({ spot }: { spot: Pick<Spot, "name" | "address" | "phone" | "image_url"> }) {
   return (
     <div className="flex gap-3">
       <Photo src={spot.image_url} name={spot.name} className="size-20" />
       <div className="min-w-0">
         <h3 className="font-bold break-words">{spot.name}</h3>
-        {officialSource && (
-          <a
-            href="https://korean.visitkorea.or.kr/main/main2.do"
-            target="_blank"
-            rel="noreferrer"
-            className="mt-1 inline-flex items-center rounded-full border border-line px-2 py-0.5 text-[11px] font-medium text-sub hover:bg-soft"
-            title="한국관광공사가 운영하는 대한민국 구석구석 공식 사이트"
-          >
-            한국관광공사 제공 정보 ↗
-          </a>
-        )}
         {spot.address && <p className="mt-0.5 text-[13px] break-words text-sub">{spot.address}</p>}
         <a
           href={mapLink(spot.name)}
@@ -194,6 +178,97 @@ export function SpotInfo({
           네이버 지도에서 보기
         </a>
       </div>
+    </div>
+  );
+}
+
+declare global {
+  interface Window {
+    instgrm?: { Embeds?: { process: () => void } };
+  }
+}
+
+function InstagramPreview({ endpoint, url }: { endpoint: string; url: string }) {
+  const [open, setOpen] = useState(false);
+  const [state, setState] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [error, setError] = useState("");
+
+  function processEmbeds() {
+    window.instgrm?.Embeds?.process();
+  }
+
+  useEffect(() => {
+    if (open && state === "ready") processEmbeds();
+  }, [open, state]);
+
+  async function toggle() {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    setOpen(true);
+    if (state !== "idle") return;
+
+    setState("loading");
+    setError("");
+    try {
+      await callApi<{ url: string; available: boolean }>("GET", endpoint);
+      setState("ready");
+    } catch (reason) {
+      setError((reason as Error).message);
+      setState("error");
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <button
+        type="button"
+        onClick={() => void toggle()}
+        className="self-start text-xs font-medium text-accent underline"
+        aria-expanded={open}
+      >
+        {open ? "미리보기 접기" : "게시물 미리보기"}
+      </button>
+      {open && state === "loading" && (
+        <p className="text-xs text-sub">공개 게시물인지 확인하고 있어요...</p>
+      )}
+      {open && state === "error" && (
+        <p className="text-xs leading-relaxed text-sub">
+          {error || "미리보기를 불러오지 못했어요."} 게시물 링크로 직접 확인할 수 있어요.
+        </p>
+      )}
+      {open && state === "ready" && (
+        <>
+          <Script
+            src="https://www.instagram.com/embed.js"
+            strategy="lazyOnload"
+            onReady={processEmbeds}
+          />
+          <div className="overflow-hidden rounded-lg bg-white">
+            <blockquote
+              className="instagram-media"
+              data-instgrm-permalink={url}
+              data-instgrm-version="14"
+              style={{
+                background: "#fff",
+                border: 0,
+                borderRadius: "3px",
+                boxShadow: "none",
+                margin: "0 auto",
+                maxWidth: "540px",
+                minWidth: 0,
+                padding: 0,
+                width: "100%",
+              }}
+            >
+              <a href={url} target="_blank" rel="noreferrer">
+                Instagram에서 게시물 보기
+              </a>
+            </blockquote>
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -284,30 +359,36 @@ function PlaceSocialLinks({
           {loading && <p className="text-xs text-sub">공유 게시물을 불러오는 중...</p>}
           {links?.length === 0 && !loading && <p className="text-xs text-sub">아직 공유된 게시물이 없어요.</p>}
           {links?.map((link) => (
-            <div key={link.id} className="flex items-center justify-between gap-3 rounded-lg bg-white p-2.5">
-              <div className="min-w-0">
-                <a
-                  href={link.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-sm font-medium text-accent underline"
-                >
-                  Instagram 게시물 보기 ↗
-                </a>
-                <p className="mt-0.5 text-xs text-sub">
-                  {link.profile?.name ?? "여행자"} · {new Date(link.created_at).toLocaleDateString("ko-KR")}
-                </p>
+            <div key={link.id} className="flex flex-col gap-2 rounded-lg bg-white p-2.5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <a
+                    href={link.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-sm font-medium text-accent underline"
+                  >
+                    Instagram 게시물 보기 ↗
+                  </a>
+                  <p className="mt-0.5 text-xs text-sub">
+                    {link.profile?.name ?? "여행자"} · {new Date(link.created_at).toLocaleDateString("ko-KR")}
+                  </p>
+                </div>
+                {canEdit && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void remove(link.id)}
+                    className="shrink-0 text-xs text-sub underline disabled:opacity-50"
+                  >
+                    삭제
+                  </button>
+                )}
               </div>
-              {canEdit && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void remove(link.id)}
-                  className="shrink-0 text-xs text-sub underline disabled:opacity-50"
-                >
-                  삭제
-                </button>
-              )}
+              <InstagramPreview
+                endpoint={`${endpoint}/${link.id}/embed`}
+                url={link.url}
+              />
             </div>
           ))}
           {canEdit && (
