@@ -1,9 +1,11 @@
 import type { TripContext } from "@/components/trip-screen";
 import { unwrap } from "@/lib/api/http";
-import { suggestRegions } from "@/lib/geo/popular";
+import koreaMap from "@/lib/geo/korea-map.json";
+import { POPULAR_NAMES, suggestRegions } from "@/lib/geo/popular";
 import { distanceKm, findRegion, REGIONS } from "@/lib/geo/regions";
 import type { Destination } from "@/lib/trips/types";
 import { DestinationBoard } from "./destination-board";
+import type { MapRegion } from "./destination-map";
 
 // 계획 2단계: 여행지 후보를 모아 투표하고 하나로 확정
 export async function DestinationStep({ supabase, trip, members, canEdit }: TripContext) {
@@ -32,6 +34,12 @@ export async function DestinationStep({ supabase, trip, members, canEdit }: Trip
     };
   });
 
+  // 지도에서 고를 수 있는 곳: 인기 여행지와, 직접 추가한 후보 중 지도에 있는 곳
+  const shapes: Record<string, Omit<MapRegion, "name">> = koreaMap.regions;
+  const regions = [...new Set([...POPULAR_NAMES, "서울", "울릉", ...candidates.map(({ name }) => name)])].flatMap(
+    (name) => (shapes[name] ? [{ name, ...shapes[name] }] : []),
+  );
+
   return (
     <DestinationBoard
       tripId={trip.id}
@@ -42,6 +50,8 @@ export async function DestinationStep({ supabase, trip, members, canEdit }: Trip
       missingDepartures={members.length - departures.length}
       ideas={suggestRegions(departures, candidates.map((candidate) => candidate.name))}
       regionNames={REGIONS.map((region) => region.name)}
+      land={koreaMap.land}
+      regions={regions}
       canEdit={canEdit}
     />
   );

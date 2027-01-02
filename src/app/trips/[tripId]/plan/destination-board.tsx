@@ -1,14 +1,16 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Badge, buttonClass, Card, Chip, Empty, ErrorText, inputClass, SectionTitle } from "@/components/ui";
+import { Backdrop } from "@/components/backdrop";
+import { buttonClass, Card, Chip, ErrorText, inputClass, panelClass, SectionTitle } from "@/components/ui";
 import { callApi } from "@/lib/call-api";
-import { formatMinutes, formatWon } from "@/lib/format";
+import { formatMinutes, formatWon, withRo } from "@/lib/format";
+import { landmarkOf, photoOf } from "@/lib/geo/landmarks";
 import type { RegionIdea } from "@/lib/geo/popular";
 import type { RouteResult } from "@/lib/trips/types";
 import { useAction } from "@/lib/use-action";
-
 import { DestinationList, type DestinationCandidate } from "./destination-list";
+import { DestinationMap, type MapRegion } from "./destination-map";
 
 type Idea = Pick<RegionIdea, "name" | "description"> & Partial<RegionIdea> & { source?: "ai" };
 
@@ -21,6 +23,8 @@ export function DestinationBoard({
   missingDepartures,
   ideas,
   regionNames,
+  land,
+  regions,
   canEdit,
 }: {
   tripId: string;
@@ -31,12 +35,17 @@ export function DestinationBoard({
   missingDepartures: number;
   ideas: RegionIdea[];
   regionNames: string[];
+  land: string[];
+  regions: MapRegion[];
   canEdit: boolean;
 }) {
   const api = `/api/trips/${tripId}`;
   const { run, busy, error } = useAction();
   const [name, setName] = useState("");
   const [lucky, setLucky] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [active, setActive] = useState<string | null>(null); // 지도에서 보고 있는 지역
+  const [before, setBefore] = useState<string | null>(null); // 바로 전에 보던 지역
   const selected = candidates.find((candidate) => candidate.id === selectedId);
   const voted = candidates.reduce((sum, candidate) => sum + candidate.voters.length, 0);
 
@@ -71,77 +80,104 @@ export function DestinationBoard({
     );
   }
 
+  const vote = (candidate: DestinationCandidate) =>
+    run(() =>
+      candidate.voters.some((voter) => voter.is_me)
+        ? callApi("DELETE", `${api}/destination-vote`)
+        : callApi("PUT", `${api}/destination-vote`, { destination_id: candidate.id }),
+    );
+
+  function look(name: string) {
+    if (name === active) return;
+    setBefore(active);
+    setActive(name);
+  }
+
+  // 표가 가장 많은 곳이 하나일 때만 아래에 큰 확정 버튼을 보여줌
+  const most = Math.max(0, ...candidates.map((candidate) => candidate.voters.length));
+  const leaders = candidates.filter((candidate) => most > 0 && candidate.voters.length === most);
+  const leader = leaders.length === 1 && leaders[0].id !== selectedId ? leaders[0] : null;
+  const myVote = candidates.find((candidate) => candidate.voters.some((voter) => voter.is_me));
+
   return (
     <>
-      <div>
-        <h1 className="text-2xl font-bold sm:text-[28px]">어디로 떠날까요?</h1>
-        <p className="mt-2 text-sub">후보를 모아 한 사람이 한 표씩 투표하고, 마지막에 하나로 확정해요.</p>
-      </div>
-      <ErrorText>{error}</ErrorText>
+      {/* 고른 지역의 사진이 화면 배경이 됨. 앞의 사진을 남겨 두어야 부드럽게 바뀜 */}
+      {before && active && <Backdrop key={before} region={before} size="tall" />}
+      {active && <Backdrop key={active} region={active} size="tall" fade />}
+      {!active && <Backdrop region={selected?.name} size="tall" />}
 
-      <div className="grid gap-8 xl:grid-cols-[1fr_400px] xl:items-start">
-        <section className="flex min-w-0 flex-col gap-4">
-          <SectionTitle
-            side={
-              <Badge>
-                {memberCount}명 중 {voted}명 투표
-              </Badge>
-            }
-          >
-            여행지 후보 {candidates.length}곳
-          </SectionTitle>
-          {candidates.length === 0 && (
-            <Empty>아직 후보가 없어요. {canEdit ? "추천에서 고르거나 직접 추가해 보세요." : "후보가 추가되면 투표할 수 있어요."}</Empty>
-          )}
-          {candidates.length > 0 && (
-            <DestinationList
-              candidates={candidates}
-              selectedId={selectedId}
-              memberCount={memberCount}
+      <ErrorText>{error}</ErrorText>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+        <DestinationMap
+          land={land}
+          regions={regions}
+          votes={Object.fromEntries(candidates.map(({ name, voters }) => [name, voters.length]))}
+          active={active}
+          onActive={look}
+        >
+          {active && (
+            <LandmarkCard
+              name={active}
+              candidate={candidates.find((candidate) => candidate.name === active)}
               canEdit={canEdit}
               busy={busy}
-              onVote={(candidate) =>
-                run(() =>
-                  candidate.voters.some((voter) => voter.is_me)
-                    ? callApi("DELETE", `${api}/destination-vote`)
-                    : callApi("PUT", `${api}/destination-vote`, { destination_id: candidate.id }),
-                )
+              onAdd={() =>
+                addIdea({ name: active, description: ideas.find((idea) => idea.name === active)?.description ?? landmarkOf(active)?.line ?? "" })
               }
-              onConfirm={confirmPlace}
-              onRemove={(candidate) => {
-                if (candidate.voters.length && !window.confirm(`${candidate.name} 후보와 받은 표를 지울까요?`)) return;
-                run(() => callApi("DELETE", `${api}/destinations/${candidate.id}`));
-              }}
+              onVote={vote}
             />
           )}
-          {candidates.length > 1 && !selected && (
-            <div className="flex flex-wrap items-center gap-3 rounded-xl bg-soft px-5 py-4">
-              <p className="mr-auto text-[15px]" role="status">
-                {lucky ? (
-                  <>
-                    오늘의 뽑기 결과는 <b>{lucky}</b>!
-                  </>
-                ) : (
-                  "정하기 어렵다면 후보 중에서 뽑아 보세요."
-                )}
-              </p>
-              <button
-                type="button"
-                onClick={() => setLucky(candidates[Math.floor(Math.random() * candidates.length)].name)}
-                className={buttonClass("outline")}
-              >
-                {lucky ? "다시 뽑기" : "랜덤 뽑기"}
-              </button>
-            </div>
-          )}
-          {candidates.length > 0 && (
-            <TravelCompare tripId={tripId} candidates={candidates} missingDepartures={missingDepartures} />
-          )}
-        </section>
+        </DestinationMap>
 
-        {canEdit && (
-          <div className="flex min-w-0 flex-col gap-5">
-            <Card title="후보 직접 추가">
+        <div className="flex min-w-0 flex-col gap-5">
+          <Card
+            title="여행지 투표"
+            side={
+              <span className="shrink-0 text-sm text-sub">
+                {memberCount}명 중 {voted}명 참여
+              </span>
+            }
+          >
+            {candidates.length === 0 ? (
+              <p className="py-4 text-center text-sub">
+                아직 후보가 없어요. {canEdit ? "지도에서 마음 가는 곳을 올려 보세요." : "후보가 올라오면 투표할 수 있어요."}
+              </p>
+            ) : (
+              <DestinationList
+                candidates={candidates}
+                selectedId={selectedId}
+                memberCount={memberCount}
+                canEdit={canEdit}
+                busy={busy}
+                onVote={vote}
+                onConfirm={confirmPlace}
+                onRemove={(candidate) => {
+                  if (candidate.voters.length && !window.confirm(`${candidate.name} 후보와 받은 표를 지울까요?`)) return;
+                  run(() => callApi("DELETE", `${api}/destinations/${candidate.id}`));
+                }}
+                onLook={(name) => regions.some((region) => region.name === name) && look(name)}
+              />
+            )}
+            <div className="flex flex-wrap gap-2 empty:hidden">
+              {canEdit && (
+                <button type="button" aria-expanded={adding} onClick={() => setAdding(!adding)} className={buttonClass("outline", "min-h-10 px-4 text-sm")}>
+                  {adding ? "닫기" : "+ 후보 추가"}
+                </button>
+              )}
+              {candidates.length > 1 && !selected && (
+                <button
+                  type="button"
+                  onClick={() => setLucky(candidates[Math.floor(Math.random() * candidates.length)].name)}
+                  className={buttonClass("outline", "min-h-10 px-4 text-sm")}
+                >
+                  {lucky ? "다시 뽑기" : "랜덤 뽑기"}
+                </button>
+              )}
+            </div>
+            <p role="status" className="text-sm empty:hidden">
+              {lucky && `오늘의 뽑기 결과는 ${lucky}!`}
+            </p>
+            {adding && canEdit && (
               <form onSubmit={add} className="flex gap-2">
                 <input
                   value={name}
@@ -157,16 +193,74 @@ export function DestinationBoard({
                     <option key={region} value={region} />
                   ))}
                 </datalist>
-                <button type="submit" disabled={busy} className={buttonClass("ink", "shrink-0")}>
+                <button type="submit" disabled={busy} className={buttonClass("accent", "shrink-0")}>
                   추가
                 </button>
               </form>
-            </Card>
+            )}
+            {canEdit && leader && (
+              <button type="button" disabled={busy} onClick={() => confirmPlace(leader)} className={buttonClass("accent")}>
+                {withRo(leader.name)} 확정
+              </button>
+            )}
+            {myVote && (
+              <button type="button" disabled={busy} onClick={() => vote(myVote)} className={buttonClass("glass")}>
+                다시 투표하기
+              </button>
+            )}
+          </Card>
+          {canEdit && (
             <Ideas tripId={tripId} ideas={ideas} taken={candidates.map(({ name }) => name)} busy={busy} onAdd={addIdea} missing={missingDepartures} />
-          </div>
-        )}
+          )}
+        </div>
       </div>
+      {candidates.length > 0 && (
+        <TravelCompare tripId={tripId} candidates={candidates} missingDepartures={missingDepartures} />
+      )}
     </>
+  );
+}
+
+// 지도에서 고른 지역의 사진 카드
+function LandmarkCard({
+  name,
+  candidate,
+  canEdit,
+  busy,
+  onAdd,
+  onVote,
+}: {
+  name: string;
+  candidate?: DestinationCandidate;
+  canEdit: boolean;
+  busy: boolean;
+  onAdd: () => void;
+  onVote: (candidate: DestinationCandidate) => void;
+}) {
+  const landmark = landmarkOf(name);
+  const mine = candidate?.voters.some((voter) => voter.is_me);
+  return (
+    <div
+      className="flex min-h-[250px] flex-col justify-end gap-0.5 overflow-hidden rounded-[20px] border-2 border-white bg-[#31474f] bg-cover bg-center p-5 shadow-2xl"
+      style={{
+        backgroundImage: `linear-gradient(180deg, rgb(11 18 21 / 0.05) 20%, rgb(11 18 21 / 0.85) 75%), url("${photoOf(name)}")`,
+      }}
+    >
+      <p className="text-[28px] leading-tight font-bold">{name}</p>
+      <p className="font-semibold">{landmark?.spot}</p>
+      <p className="text-sm font-medium">{landmark?.line ?? candidate?.description}</p>
+      {candidate ? (
+        <button type="button" disabled={busy} onClick={() => onVote(candidate)} className={buttonClass(mine ? "glass" : "accent", "mt-3 self-start")}>
+          {mine ? "투표 취소" : "투표하기"}
+        </button>
+      ) : (
+        canEdit && (
+          <button type="button" disabled={busy} onClick={onAdd} className={buttonClass("accent", "mt-3 self-start")}>
+            후보로 올리기
+          </button>
+        )
+      )}
+    </div>
   );
 }
 
@@ -283,7 +377,8 @@ function TravelCompare({
 
   const shown = candidates.filter((candidate) => results[`${mode}:${candidate.id}`]);
   return (
-    <Card title="이동시간과 교통비 비교">
+    <section className="flex flex-col gap-4">
+      <SectionTitle>이동시간과 교통비</SectionTitle>
       <div className="flex flex-wrap items-center gap-2">
         <Chip on={mode === "transit"} onClick={() => setMode("transit")}>
           대중교통
@@ -291,7 +386,7 @@ function TravelCompare({
         <Chip on={mode === "car"} onClick={() => setMode("car")}>
           자동차
         </Chip>
-        <button type="button" onClick={calculate} disabled={working} className={buttonClass("ink", "sm:ml-auto")}>
+        <button type="button" onClick={calculate} disabled={working} className={buttonClass("accent")}>
           {working ? "계산하는 중..." : "후보별로 계산하기"}
         </button>
       </div>
@@ -301,18 +396,18 @@ function TravelCompare({
           : "지금 교통 상황 기준, 차 한 대의 통행료와 기름값이에요."}
         {missingDepartures > 0 && ` 출발지를 안 적은 ${missingDepartures}명은 계산할 수 없어요.`}
       </p>
-      <ul className="flex flex-col">
+      <ul className="grid gap-4 empty:hidden md:grid-cols-2">
         {shown.map((candidate) => {
           const result = results[`${mode}:${candidate.id}`];
           return (
-            <li key={candidate.id} className="border-t border-line py-3">
-              <p className="font-bold">{candidate.name}</p>
+            <li key={candidate.id} className={`p-5 sm:p-6 ${panelClass}`}>
+              <p className="text-xl font-bold">{candidate.name}</p>
               {typeof result === "string" ? (
                 <p className="text-sm text-warn">{result}</p>
               ) : (
-                <ul className="mt-1.5 flex flex-col gap-1 text-sm">
+                <ul className="mt-3 flex flex-col divide-y divide-line text-sm">
                   {result.routes.map((route) => (
-                    <li key={route.user_id} className="flex justify-between gap-3">
+                    <li key={route.user_id} className="flex justify-between gap-3 py-2.5">
                       <span className="min-w-0 truncate">
                         {route.name} <span className="text-sub">({route.from})</span>
                       </span>
@@ -323,7 +418,7 @@ function TravelCompare({
                     </li>
                   ))}
                   {result.excluded.map((person) => (
-                    <li key={person.user_id} className="flex justify-between gap-3 text-sub">
+                    <li key={person.user_id} className="flex justify-between gap-3 py-2.5 text-sub">
                       <span className="shrink-0">{person.name}</span>
                       <span className="text-right break-keep">{person.reason.message}</span>
                     </li>
@@ -334,6 +429,6 @@ function TravelCompare({
           );
         })}
       </ul>
-    </Card>
+    </section>
   );
 }

@@ -27,6 +27,7 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
+// 모두가 함께 쓰는 지역 사진 주소에는 로그인 쿠키가 섞이지 않게 뺌
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  matcher: ["/((?!api/photos|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
 };

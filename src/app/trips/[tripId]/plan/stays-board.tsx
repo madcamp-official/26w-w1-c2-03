@@ -26,7 +26,6 @@ export function StaysBoard({
   hasItinerary,
   headcount,
   memberCount,
-  nights,
   canEdit,
 }: {
   tripId: string;
@@ -36,7 +35,6 @@ export function StaysBoard({
   hasItinerary: boolean;
   headcount: number;
   memberCount: number;
-  nights: number;
   canEdit: boolean;
 }) {
   const api = `/api/trips/${tripId}`;
@@ -56,16 +54,8 @@ export function StaysBoard({
 
   return (
     <>
-      <div>
-        <h1 className="text-2xl font-bold sm:text-[28px]">어디에서 묵을까요?</h1>
-        <p className="mt-2 text-sub">
-          {nights === 0
-            ? "당일 여행이라 숙소 없이 다음으로 넘어가도 돼요."
-            : `${headcount}명이 ${nights}박 할 숙소를 비교하고 투표해요. 숙소 없이 다음으로 가도 돼요.`}
-        </p>
-      </div>
       {selected && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-accent-soft px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 rounded-[20px] border border-line bg-panel backdrop-blur-xl">
           <p className="text-lg font-bold">확정한 숙소: {selected.name}</p>
           {canEdit && (
             <button type="button" disabled={busy} onClick={() => confirmStay(null)} className={buttonClass("outline")}>
@@ -76,7 +66,7 @@ export function StaysBoard({
       )}
       <ErrorText>{error}</ErrorText>
 
-      <div className="grid gap-8 xl:grid-cols-[1fr_400px] xl:items-start">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="flex min-w-0 flex-col gap-8">
           <section className="flex flex-col gap-4">
             <SectionTitle>숙소 후보 {stays.length}곳</SectionTitle>
@@ -99,13 +89,13 @@ export function StaysBoard({
                 return (
                   <li
                     key={stay.id}
-                    className={`flex flex-col gap-4 rounded-xl border p-5 ${chosen ? "border-accent" : "border-line"}`}
+                    className={`flex flex-col gap-4 rounded-[20px] border bg-panel p-5 backdrop-blur-xl ${chosen ? "border-2 border-white" : "border-line"}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <SpotInfo spot={stay} />
                       {chosen && <Badge kind="ink">확정</Badge>}
                     </div>
-                    <dl className="grid grid-cols-2 gap-3 rounded-lg bg-soft p-4 text-sm sm:grid-cols-4">
+                    <dl className="grid grid-cols-2 gap-3 rounded-[14px] bg-soft p-4 text-sm sm:grid-cols-4">
                       <Fact name="전체 가격" value={stay.total_price === null ? "입력 전" : formatWon(stay.total_price)} />
                       <Fact
                         name="1인 가격"
@@ -147,7 +137,7 @@ export function StaysBoard({
                               : callApi("PUT", `${api}/accommodation-vote`, { accommodation_id: stay.id }),
                           )
                         }
-                        className={buttonClass(mine ? "ink" : "outline", "flex-1")}
+                        className={buttonClass(mine ? "glass" : "outline", "flex-1")}
                       >
                         {mine ? "투표 취소" : "투표하기"}
                       </button>
@@ -209,7 +199,7 @@ export function StaysBoard({
               </p>
               <ul className="grid gap-4 sm:grid-cols-2">
                 {fresh.map((spot) => (
-                  <li key={spot.external_id} className="flex flex-col justify-between gap-3 rounded-xl border border-line p-4">
+                  <li key={spot.external_id} className="flex flex-col justify-between gap-3 rounded-[20px] border border-line bg-panel backdrop-blur-xl p-4">
                     <SpotInfo spot={spot} />
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-[13px] text-sub">
@@ -238,7 +228,7 @@ export function StaysBoard({
             <p className="text-[13px] text-sub">번호는 지금 보이는 숙소 순서예요. 위치를 모르는 숙소는 빠져요.</p>
           </Card>
           {places.length > 0 && (
-            <Card title="우리의 희망 장소" tone="soft">
+            <Card title="우리의 희망 장소">
               <p className="text-sm break-words text-sub">{places.map((place) => place.title).join(", ")}</p>
             </Card>
           )}
@@ -332,7 +322,7 @@ export function StayForm({ tripId, stay, onSaved }: { tripId: string; stay?: Sta
       <div className="col-span-2">
         <ErrorText>{error}</ErrorText>
       </div>
-      <button type="submit" disabled={busy} className={buttonClass("ink", "col-span-2")}>
+      <button type="submit" disabled={busy} className={buttonClass("accent", "col-span-2")}>
         {busy ? "저장하는 중..." : stay ? "저장" : "후보에 추가"}
       </button>
     </form>

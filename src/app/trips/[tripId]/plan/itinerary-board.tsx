@@ -44,12 +44,8 @@ export function ItineraryBoard(props: Props) {
 
   return (
     <>
-      <div>
-        <h1 className="text-2xl font-bold sm:text-[28px]">일정을 비교하고 골라요</h1>
-        <p className="mt-2 text-sub">희망 장소로 A, B, C 세 가지를 만들어요. 마음에 드는 것을 고쳐서 확정하면 돼요.</p>
-      </div>
       {canEdit && (
-        <div className="flex flex-col gap-3 rounded-xl bg-accent-soft p-5 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-3 rounded-[20px] border border-line bg-panel backdrop-blur-xl p-5 sm:flex-row sm:items-center">
           <p className="mr-auto text-[15px] break-keep">
             {places.length === 0
               ? "희망 장소를 먼저 담아야 일정을 만들 수 있어요."
@@ -87,7 +83,7 @@ export function ItineraryBoard(props: Props) {
                 return (
                   <li
                     key={plan.id}
-                    className={`flex flex-col gap-3 rounded-xl border p-5 ${on ? "border-ink" : "border-line"}`}
+                    className={`flex flex-col gap-3 rounded-[20px] border bg-panel p-5 backdrop-blur-xl ${on ? "border-2 border-white" : "border-line"}`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-lg font-bold">{plan.label}안</p>
@@ -101,14 +97,15 @@ export function ItineraryBoard(props: Props) {
                     <p className="mt-auto text-sm">
                       장소 {visits}곳 · 이동 약 {Math.round(moving / 6) / 10}시간
                     </p>
-                    <p className="text-sm font-bold">
-                      1인 약 {formatWon(Math.ceil(totalOf(plan) / headcount))}
+                    <p className="text-2xl font-bold">
+                      <span className="text-sm font-medium text-sub">1인 약 </span>
+                      {formatWon(Math.ceil(totalOf(plan) / headcount))}
                     </p>
                     <button
                       type="button"
                       aria-pressed={on}
                       onClick={() => setOpenId(plan.id)}
-                      className={buttonClass(on ? "ink" : "outline")}
+                      className={buttonClass(on ? "glass" : "outline")}
                     >
                       {on ? "아래에서 보는 중" : "자세히 보기"}
                     </button>

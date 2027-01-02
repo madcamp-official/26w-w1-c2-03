@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TripScreen, type TripContext } from "@/components/trip-screen";
-import { Badge, Card } from "@/components/ui";
+import { Badge, buttonClass, Card, PageTitle } from "@/components/ui";
 import { siteOrigin } from "@/lib/site-origin";
 import { InviteLink } from "../plan/invite-link";
 import { MemberList } from "./member-list";
@@ -26,13 +26,17 @@ export default function MembersPage(props: PageProps<"/trips/[tripId]/members">)
 async function Members({ trip, members, me, base }: TripContext) {
   return (
     <>
-      <div>
-        <Link href={`${base}/info`} className="text-sm font-medium text-accent underline">
+      <PageTitle
+        title={
+          members.length >= trip.headcount ? "모두 모였어요" : `${trip.headcount - members.length}명만 더 오면 돼요`
+        }
+        sub="초대 링크를 보내고 각자의 역할을 정해요."
+      >
+        <Link href={`${base}/info`} className={buttonClass("glass")}>
           여행 정보로 돌아가기
         </Link>
-        <h1 className="mt-2 text-2xl font-bold sm:text-[28px]">구성원 관리</h1>
-      </div>
-      <div className="grid gap-8 xl:grid-cols-[1fr_400px] xl:items-start">
+      </PageTitle>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
         <Card
           title="구성원"
           side={

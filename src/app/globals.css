@@ -1,24 +1,61 @@
 @import "tailwindcss";
 
-/* 와이어프레임의 변수 "모여 와이어프레임"과 같은 색. bg-accent, text-sub처럼 씀 */
+/* 확정 디자인(Figma "12 전체 화면")의 색과 글꼴. bg-panel, text-sub처럼 씀
+   글꼴을 바꾸려면 app/layout.tsx의 글꼴 하나만 바꾸면 됨 */
 @theme {
-  --color-ink: #1e2226;
-  --color-sub: #626a73;
-  --color-line: #c9ced4;
-  --color-fill: #e4e7ea;
-  --color-soft: #f4f5f6;
-  --color-accent: #1f6f54;
-  --color-accent-soft: #e3f0ea;
-  --color-warn: #a84b0b;
-  --color-warn-soft: #fbeee2;
+  --font-sans: var(--font-moyeo), "Noto Serif KR", "AppleMyungjo", "Batang", serif;
+
+  --color-night: #0b1215; /* 화면 바탕 */
+  --color-ink: #ffffff; /* 어두운 바탕 위의 글자 */
+  --color-deep: #20343b; /* 흰 버튼 위의 글자 */
+  --color-sub: #c8d2d4;
+  --color-line: rgb(255 255 255 / 0.2);
+  --color-fill: rgb(255 255 255 / 0.18);
+  --color-soft: rgb(255 255 255 / 0.07);
+  --color-panel: rgb(30 40 44 / 0.82);
+  --color-field: rgb(11 18 21 / 0.5);
+  --color-accent: #f1e9dc; /* 확정한 것, 링크 */
+  --color-accent-soft: rgb(255 255 255 / 0.12);
+  --color-warn: #ffce93;
+  --color-warn-soft: rgb(255 206 147 / 0.12);
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
+}
+
+html {
+  background: var(--color-night);
+  scroll-behavior: smooth;
 }
 
 body {
-  background: #ffffff;
+  isolation: isolate; /* 배경 사진(-z-10)이 body 안에서만 뒤로 가게 함 */
   color: var(--color-ink);
-  font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* 펼친 목록은 반투명하게 그려지지 않는 브라우저가 있음 */
+option {
+  background: #1b262b;
+  color: #ffffff;
+}
+
+:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

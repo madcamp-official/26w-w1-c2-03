@@ -1,23 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Backdrop } from "@/components/backdrop";
+import { Icon } from "@/components/icons";
 import { SiteHeader } from "@/components/site-header";
-import { Badge, buttonClass, Loading } from "@/components/ui";
+import { Badge, buttonClass, chipClass, Empty, Loading, PageTitle, panelClass, SectionTitle, wrapClass } from "@/components/ui";
 import { unwrap } from "@/lib/api/http";
 import { todayInKorea, tripDays } from "@/lib/date";
 import { formatNights, formatPeriod } from "@/lib/format";
 import { requirePageUser } from "@/lib/page-user";
+import { photoOf } from "@/lib/geo/landmarks";
 import { listTrips, type Period } from "@/lib/trips/list";
+import { STEP_NAMES } from "@/lib/trips/types";
 
 export const metadata: Metadata = { title: "내 여행 | 모여" };
 
 type Props = PageProps<"/dashboard">;
 type Trip = Awaited<ReturnType<typeof listTrips>>[number];
 
-const SECTIONS: [Period, string, string][] = [
-  ["ongoing", "진행 중인 여행", "진행 중"],
-  ["upcoming", "예정된 여행", "예정"],
-  ["past", "지난 여행", "지난 여행"],
+const SECTIONS: [Period, string][] = [
+  ["ongoing", "지금 여행 중"],
+  ["upcoming", "다가오는 여행"],
+  ["past", "다녀온 여행"],
 ];
 
 const isMine = (trip: Trip) => trip.my_role === "owner";
@@ -59,26 +63,42 @@ async function Dashboard({ searchParams }: Props) {
   const shown = trips.filter(current[2]);
   const today = todayInKorea();
 
+  // 진행 중인 여행이 먼저, 없으면 가장 가까운 여행
+  const nearest = trips.find((trip) => trip.period === "ongoing") ?? trips.find((trip) => trip.period === "upcoming");
+  const name = nearest && (nearest.destination?.name ?? nearest.title);
+
   return (
     <>
+      <Backdrop region={nearest?.destination?.name} />
       <SiteHeader next="/dashboard" />
-      <main className="mx-auto flex w-full max-w-[1240px] flex-col gap-7 px-5 py-6 sm:py-10">
-        <h1 className="text-2xl font-bold sm:text-[32px]">내 여행</h1>
+      <main className={`flex flex-1 flex-col gap-9 pt-10 pb-16 sm:pt-14 ${wrapClass}`}>
         {trips.length === 0 ? (
           <FirstTrip />
         ) : (
           <>
-            <div className="flex flex-col gap-5 rounded-2xl bg-accent-soft p-6 sm:flex-row sm:items-center sm:justify-between sm:px-9 sm:py-8">
-              <div>
-                <p className="text-[22px] font-bold">새로운 여행을 준비하나요?</p>
-                <p className="mt-1.5 text-[15px] text-sub">
-                  여행명과 날짜, 인원만 정하면 바로 초대할 수 있어요.
-                </p>
-              </div>
-              <Link href="/trips/new" className={buttonClass("accent")}>
-                새 여행 만들기
-              </Link>
-            </div>
+            {nearest ? (
+              <PageTitle
+                title={
+                  nearest.period === "ongoing"
+                    ? `${name}, ${tripDays(nearest.start_date, today)}일째예요`
+                    : `${name}까지 ${tripDays(today, nearest.start_date) - 1}일 남았어요`
+                }
+                sub={progressOf(nearest)}
+              >
+                <Link href={nextPath(nearest)} className={buttonClass("accent")}>
+                  {nextName(nearest)}
+                </Link>
+                <Link href="/trips/new" className={buttonClass("glass")}>
+                  새 여행 만들기
+                </Link>
+              </PageTitle>
+            ) : (
+              <PageTitle title="다음엔 어디로 떠날까요?" sub="여행명과 날짜, 인원만 정하면 바로 초대할 수 있어요.">
+                <Link href="/trips/new" className={buttonClass("accent")}>
+                  새 여행 만들기
+                </Link>
+              </PageTitle>
+            )}
 
             <nav aria-label="여행 골라 보기" className="flex flex-wrap gap-2">
               {FILTERS.map(([key, name, match]) => {
@@ -89,9 +109,7 @@ async function Dashboard({ searchParams }: Props) {
                     href={key === "all" ? "/dashboard" : `/dashboard?show=${key}`}
                     scroll={false}
                     aria-current={on ? "true" : undefined}
-                    className={`flex min-h-9 items-center rounded-full border px-3.5 text-sm font-medium ${
-                      on ? "border-ink bg-ink text-white" : "border-line bg-white text-sub"
-                    }`}
+                    className={chipClass(on)}
                   >
                     {name} {trips.filter(match).length}
                   </Link>
@@ -99,24 +117,28 @@ async function Dashboard({ searchParams }: Props) {
               })}
             </nav>
 
-            {shown.length === 0 && (
-              <p className="rounded-xl bg-soft px-5 py-10 text-center text-sub">
-                여기에 해당하는 여행이 없어요.
-              </p>
-            )}
-            {SECTIONS.map(([period, title, badge]) => {
+            {shown.length === 0 && <Empty>여기에 해당하는 여행이 없어요.</Empty>}
+            {SECTIONS.map(([period, title]) => {
               const group = shown.filter((trip) => trip.period === period);
               if (group.length === 0) return null;
               // 지난 여행은 최근에 다녀온 것부터
               if (period === "past") group.reverse();
               return (
-                <section key={period}>
-                  <h2 className="text-xl font-bold">{title}</h2>
-                  <ul className="mt-4 grid gap-6 md:grid-cols-2">
-                    {group.map((trip) => (
-                      <TripCard key={trip.id} trip={trip} owner={ownerOf(trip)} badge={badge} today={today} />
-                    ))}
-                  </ul>
+                <section key={period} className="flex flex-col gap-4">
+                  <SectionTitle side={<span className="text-sm text-sub">{group.length}개</span>}>{title}</SectionTitle>
+                  {period === "past" ? (
+                    <ul className={`px-5 ${panelClass}`}>
+                      {group.map((trip) => (
+                        <PastTrip key={trip.id} trip={trip} owner={ownerOf(trip)} />
+                      ))}
+                    </ul>
+                  ) : (
+                    <ul className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                      {group.map((trip) => (
+                        <TripCard key={trip.id} trip={trip} owner={ownerOf(trip)} today={today} main={trip === nearest} />
+                      ))}
+                    </ul>
+                  )}
                 </section>
               );
             })}
@@ -127,62 +149,78 @@ async function Dashboard({ searchParams }: Props) {
   );
 }
 
-function TripCard({ trip, owner, badge, today }: { trip: Trip; owner: string; badge: string; today: string }) {
-  const step = trip.steps.find(({ status }) => status !== "done")?.step;
-  const canEdit = trip.my_role !== "viewer";
-  const big = {
-    upcoming: `D-${tripDays(today, trip.start_date) - 1}`,
-    ongoing: `${tripDays(trip.start_date, today)}일째`,
-    past: "다녀왔어요",
-  }[trip.period];
+const openStep = (trip: Trip) => trip.steps.find(({ status }) => status !== "done")?.step;
 
+function progressOf(trip: Trip) {
+  const step = openStep(trip);
+  return step ? `6단계 중 ${step}단계, ${STEP_NAMES[step - 1]}` : "계획을 모두 마쳤어요";
+}
+
+const nextPath = (trip: Trip) => `/trips/${trip.id}/${trip.period === "upcoming" && openStep(trip) ? "plan" : "timeline"}`;
+const nextName = (trip: Trip) =>
+  trip.period !== "upcoming" || !openStep(trip) ? "일정 보기" : trip.my_role !== "viewer" ? "이어서 하기" : "계획 보기";
+
+// 사진 카드. 카드 어디를 눌러도 여행이 열리고, 버튼은 바로 이어서 할 화면으로 감
+function TripCard({ trip, owner, today, main }: { trip: Trip; owner: string; today: string; main: boolean }) {
+  const done = trip.steps.filter(({ status }) => status === "done").length;
   return (
-    <li className="overflow-hidden rounded-xl border border-line">
-      <div
-        className={`flex h-[120px] flex-col justify-center px-5 ${
-          trip.period === "ongoing"
-            ? "bg-accent text-white"
-            : trip.period === "past"
-              ? "bg-soft text-sub"
-              : "bg-accent-soft text-accent"
-        }`}
-      >
-        <p className="text-[32px] leading-tight font-bold">{big}</p>
-        <p className="mt-1 truncate text-[15px] font-medium">
-          {trip.destination?.name ?? "여행지를 아직 안 정했어요"}
-        </p>
+    <li
+      className={`relative flex min-h-[340px] flex-col justify-between gap-16 overflow-hidden rounded-[20px] border bg-[#31474f] bg-cover bg-center p-5 sm:p-6 ${
+        main ? "border-2 border-white" : "border-line"
+      }`}
+      style={{
+        backgroundImage: `linear-gradient(180deg, rgb(11 18 21 / 0.1), rgb(11 18 21 / 0.88) 62%), url("${photoOf(trip.destination?.name) ?? photoOf("제주")}")`,
+      }}
+    >
+      <div className="flex gap-1.5">
+        <Badge kind="ink">
+          {trip.period === "ongoing" ? `${tripDays(trip.start_date, today)}일째` : `D-${tripDays(today, trip.start_date) - 1}`}
+        </Badge>
+        <span className="rounded-full bg-night/60 px-2.5 py-0.5 text-xs font-semibold">
+          {isMine(trip) ? "내가 만든 여행" : `${owner} 님이 초대`}
+        </span>
       </div>
-      <div className="flex flex-col gap-2.5 p-5">
-        <div className="flex gap-1.5">
-          <Badge kind={isMine(trip) ? "accent" : "plain"}>
-            {isMine(trip) ? "내가 만든 여행" : "초대받은 여행"}
-          </Badge>
-          <Badge kind={trip.period === "ongoing" ? "ink" : "plain"}>{badge}</Badge>
-        </div>
-        <h3 className="text-lg font-bold break-words">
-          <Link href={`/trips/${trip.id}`}>{trip.title}</Link>
+      <div className="flex flex-col gap-2">
+        <h3 className="text-2xl font-bold break-words">
+          <Link href={`/trips/${trip.id}`} className="after:absolute after:inset-0">
+            {trip.title}
+          </Link>
         </h3>
-        <p className="text-sm text-sub">
-          {formatPeriod(trip.start_date, trip.end_date)} · {formatNights(trip.start_date, trip.end_date)}
+        <p className="text-sm font-medium">
+          {trip.destination?.name ?? "여행지 미정"} · {formatPeriod(trip.start_date, trip.end_date)}
         </p>
-        <div className="flex justify-between gap-3 text-sm font-medium">
-          <p className="min-w-0 truncate">
-            여행장 {owner} · {trip.headcount}명 중 {trip.member_count}명 참여
-          </p>
-          <p className="shrink-0 text-accent">{step ? `${step}/6단계 진행 중` : "계획 완료"}</p>
+        <p className="text-sm font-medium">
+          {formatNights(trip.start_date, trip.end_date)} · {trip.headcount}명 중 {trip.member_count}명 참여
+        </p>
+        <div aria-hidden className="mt-1 h-1.5 overflow-hidden rounded-full bg-fill">
+          <div className="h-full rounded-full bg-white" style={{ width: `${(done / 6) * 100}%` }} />
         </div>
-        <div className="flex gap-2">
-          <Link href={`/trips/${trip.id}`} className={buttonClass("ink", "flex-1")}>
-            여행 열기
-          </Link>
-          <Link
-            href={trip.period === "upcoming" ? `/trips/${trip.id}/plan` : `/trips/${trip.id}/timeline`}
-            className={buttonClass("outline", "flex-1")}
-          >
-            {trip.period !== "upcoming" ? "일정 보기" : canEdit ? "계획 이어서 하기" : "계획 보기"}
-          </Link>
-        </div>
+        <p className="text-sm font-medium">{progressOf(trip)}</p>
+        <Link href={nextPath(trip)} className={buttonClass(main ? "accent" : "glass", "relative mt-1 self-start")}>
+          {nextName(trip)}
+        </Link>
       </div>
+    </li>
+  );
+}
+
+function PastTrip({ trip, owner }: { trip: Trip; owner: string }) {
+  return (
+    <li className="border-t border-line first:border-0">
+      <Link href={`/trips/${trip.id}`} className="flex items-center gap-4 py-4">
+        <span
+          aria-hidden
+          className="size-14 shrink-0 rounded-[14px] bg-fill bg-cover bg-center"
+          style={{ backgroundImage: `url("${photoOf(trip.destination?.name) ?? photoOf("제주")}")` }}
+        />
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold break-words">{trip.title}</span>
+          <span className="block text-sm text-sub">
+            {trip.destination?.name ?? "여행지 미정"} · {formatPeriod(trip.start_date, trip.end_date)} · 여행장 {owner}
+          </span>
+        </span>
+        <Icon name="next" />
+      </Link>
     </li>
   );
 }
@@ -191,26 +229,22 @@ function FirstTrip() {
   const guide = [
     ["여행 만들기", "여행명, 날짜, 인원을 입력해요"],
     ["구성원 초대", "링크를 보내면 각자 출발지와 취향을 적어요"],
-    ["함께 계획", "투표로 정하고 AI 일정을 골라요"],
+    ["함께 계획", "투표로 정하고 일정을 골라요"],
   ];
   return (
     <>
-      <div className="flex flex-col items-center gap-5 rounded-2xl bg-accent-soft px-5 py-12 text-center sm:py-14">
-        <h2 className="text-[22px] font-bold break-keep sm:text-[28px]">
-          아직 여행이 없어요. 첫 여행을 만들어 볼까요?
-        </h2>
-        <p className="break-keep text-sub">여행명과 날짜, 인원만 정하면 여행 공간이 만들어져요.</p>
+      <PageTitle title="첫 여행을 만들어 볼까요?" sub="여행명과 날짜, 인원만 정하면 여행 공간이 만들어져요.">
         <Link href="/trips/new" className={buttonClass("accent")}>
           새 여행 만들기
         </Link>
-        <p className="text-sm break-keep text-sub">초대받았나요? 받은 링크를 열면 바로 참여할 수 있어요.</p>
-      </div>
-      <section>
-        <h2 className="text-xl font-bold">이렇게 진행돼요</h2>
-        <ol className="mt-4 grid gap-4 sm:grid-cols-3 sm:gap-6">
+      </PageTitle>
+      <p className="-mt-3 text-center text-sm text-sub">초대받았나요? 받은 링크를 열면 바로 참여할 수 있어요.</p>
+      <section className="mt-6 flex flex-col gap-4">
+        <SectionTitle>이렇게 진행돼요</SectionTitle>
+        <ol className="grid gap-4 sm:grid-cols-3">
           {guide.map(([name, text], index) => (
-            <li key={name} className="rounded-xl border border-line p-5">
-              <span className="flex size-9 items-center justify-center rounded-full bg-accent font-bold text-white">
+            <li key={name} className={`p-6 ${panelClass}`}>
+              <span className="flex size-9 items-center justify-center rounded-full bg-white font-bold text-deep">
                 {index + 1}
               </span>
               <p className="mt-3 text-lg font-bold">{name}</p>

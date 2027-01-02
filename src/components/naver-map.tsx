@@ -95,11 +95,11 @@ export function NaverMap({
           const badge = document.createElement("div");
           badge.textContent = String(index + 1);
           badge.style.cssText =
-            "width:28px;height:28px;border-radius:50%;background:#1f6f54;color:#fff;font:600 14px/28px sans-serif;text-align:center;transform:translate(-50%,-50%)";
+            "width:28px;height:28px;border-radius:50%;background:#20343b;color:#fff;border:2px solid #fff;box-sizing:border-box;font:600 13px/24px sans-serif;box-shadow:0 2px 8px rgb(0 0 0/.35);text-align:center;transform:translate(-50%,-50%)";
           new maps.Marker({ map, position: path[index], title: spot.title, icon: { content: badge } });
         });
         if (path.length > 1) {
-          if (showPath) new maps.Polyline({ map, path, strokeColor: "#1f6f54", strokeWeight: 4 });
+          if (showPath) new maps.Polyline({ map, path, strokeColor: "#20343b", strokeWeight: 4 });
           const bounds = new maps.LatLngBounds(path[0], path[0]);
           path.forEach((point) => bounds.extend(point));
           map.fitBounds(bounds, 40);
@@ -129,7 +129,7 @@ export function NaverMap({
       </div>
     );
   }
-  return <div ref={element} className={className} />;
+  return <div ref={element} className={`overflow-hidden rounded-[14px] text-deep ${className}`} />;
 }
 
 // 지도를 쓸 수 없을 때, 장소끼리의 위치와 순서를 간단히 그림
@@ -154,10 +154,10 @@ function SketchMap({ points, showPath, className }: { points: MapPoint[]; showPa
       viewBox={`0 0 ${width} ${height}`}
       role="img"
       aria-label={points.length ? `위치 그림: ${points.map((point) => point.title).join(", ")}` : "위치 그림"}
-      className={`rounded-xl bg-fill ${className}`}
+      className={`rounded-[14px] bg-[#27363b] ${className}`}
     >
       {points.length === 0 && (
-        <text x={width / 2} y={height / 2} textAnchor="middle" fontSize="15" fill="#626a73">
+        <text x={width / 2} y={height / 2} textAnchor="middle" fontSize="15" fill="#c8d2d4">
           표시할 위치가 아직 없어요
         </text>
       )}
@@ -165,17 +165,17 @@ function SketchMap({ points, showPath, className }: { points: MapPoint[]; showPa
         <polyline
           points={spots.map(({ x, y }) => `${x},${y}`).join(" ")}
           fill="none"
-          stroke="#1f6f54"
+          stroke="#ffffff"
           strokeWidth="3"
         />
       )}
       {spots.map(({ title, x, y }, index) => (
         <g key={index} textAnchor="middle">
-          <circle cx={x} cy={y} r="13" fill="#1f6f54" />
-          <text x={x} y={y + 5} fontSize="13" fontWeight="700" fill="#fff">
+          <circle cx={x} cy={y} r="13" fill="#ffffff" />
+          <text x={x} y={y + 5} fontSize="13" fontWeight="700" fill="#20343b">
             {index + 1}
           </text>
-          <text x={x} y={y + 29} fontSize="12" fontWeight="600" fill="#1e2226" stroke="#e4e7ea" strokeWidth="3" paintOrder="stroke">
+          <text x={x} y={y + 29} fontSize="12" fontWeight="600" fill="#ffffff" stroke="#27363b" strokeWidth="3" paintOrder="stroke">
             {title.length > 9 ? `${title.slice(0, 8)}…` : title}
           </text>
         </g>

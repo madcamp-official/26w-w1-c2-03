@@ -1,6 +1,5 @@
 import type { TripContext } from "@/components/trip-screen";
 import { unwrap } from "@/lib/api/http";
-import { tripDays } from "@/lib/date";
 import { loadPlaces, loadStays } from "@/lib/trips/load";
 import { averageDistanceKm } from "@/lib/trips/picked";
 import { NeedDestination } from "./need-destination";
@@ -27,7 +26,6 @@ export async function StaysStep({ supabase, trip, members, canEdit, base }: Trip
       canEdit={canEdit}
       headcount={trip.headcount}
       memberCount={members.length}
-      nights={tripDays(trip.start_date, trip.end_date) - 1}
       selectedId={trip.accommodation_id}
       hasItinerary={trip.itinerary_id !== null}
       places={points}

@@ -45,12 +45,8 @@ export function RouteBoard({
   const result = results[view];
   return (
     <>
-      <div>
-        <h1 className="text-2xl font-bold sm:text-[28px]">어디서 모이고 어떻게 갈까요?</h1>
-        <p className="mt-2 text-sub">집합 장소를 정하면 각자 출발지에서 가는 방법을 비교해 드려요.</p>
-      </div>
       <ErrorText>{error}</ErrorText>
-      <div className="grid gap-8 xl:grid-cols-[1fr_400px] xl:items-start">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start xl:grid-cols-[minmax(0,1fr)_400px]">
         <section className="flex min-w-0 flex-col gap-4">
           <SectionTitle
             side={
@@ -67,7 +63,7 @@ export function RouteBoard({
             가는 방법 비교
           </SectionTitle>
           {missing.length > 0 && (
-            <p className="rounded-[10px] bg-warn-soft px-4 py-3 text-sm font-medium break-keep">
+            <p className="rounded-[16px] border border-warn/40 bg-panel backdrop-blur-xl text-warn px-4 py-3 text-sm font-medium break-keep">
               출발지를 안 적은 사람: {missing.map((member) => (member.is_me ? "나" : member.name)).join(", ")}.{" "}
               <Link href={`/trips/${trip.id}/plan?step=1`} className="underline">
                 1단계에서 적기
@@ -97,7 +93,7 @@ export function RouteBoard({
                 <RouteCard key={route.user_id} route={route} />
               ))}
               {result.excluded.map((person) => (
-                <li key={person.user_id} className="rounded-xl border border-line p-5 text-sm">
+                <li key={person.user_id} className="rounded-[20px] border border-line bg-panel backdrop-blur-xl p-5 text-sm">
                   <b>{person.name}</b>
                   <p className="mt-1 break-keep text-sub">{person.reason.message}</p>
                 </li>
@@ -148,7 +144,7 @@ function Summary({ mode, result }: { mode: Mode; result?: RouteResult | string }
   const times = routes.map((route) => route.duration_minutes);
   const costs = routes.flatMap((route) => route.cost ?? []);
   return (
-    <div className="rounded-xl bg-soft p-5">
+    <div className="rounded-[20px] border border-line bg-panel backdrop-blur-xl p-5">
       <p className="font-bold">{MODE_NAME[mode]}</p>
       {typeof result === "string" ? (
         <p className="mt-1 text-sm break-keep text-warn">{result}</p>
@@ -156,7 +152,7 @@ function Summary({ mode, result }: { mode: Mode; result?: RouteResult | string }
         <p className="mt-1 text-sm text-sub">{result ? "계산할 수 있는 사람이 없어요" : "계산 전"}</p>
       ) : (
         <>
-          <p className="mt-1 text-xl font-bold">
+          <p className="mt-1 text-[26px] font-bold">
             평균 {formatMinutes(Math.round(times.reduce((sum, time) => sum + time, 0) / times.length))}
           </p>
           <p className="mt-1 text-sm text-sub">
@@ -174,7 +170,7 @@ function Summary({ mode, result }: { mode: Mode; result?: RouteResult | string }
 
 function RouteCard({ route }: { route: MemberRoute }) {
   return (
-    <li className="flex flex-col gap-3 rounded-xl border border-line p-5">
+    <li className="flex flex-col gap-3 rounded-[20px] border border-line bg-panel backdrop-blur-xl p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="min-w-0">
           <b>{route.name}</b>{" "}

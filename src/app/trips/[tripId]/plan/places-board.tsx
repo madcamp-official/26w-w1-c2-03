@@ -51,10 +51,6 @@ export function PlacesBoard({
 
   return (
     <>
-      <div>
-        <h1 className="text-2xl font-bold sm:text-[28px]">가고 싶은 곳을 골라주세요</h1>
-        <p className="mt-2 text-sub">여러 명이 고른 곳일수록 일정에 먼저 들어가요.</p>
-      </div>
       <div className="flex flex-wrap gap-2">
         {CATEGORIES.map(([key, name]) => (
           <Chip key={key} on={key === category} onClick={() => setCategory(key)}>
@@ -64,7 +60,7 @@ export function PlacesBoard({
       </div>
       <ErrorText>{error}</ErrorText>
 
-      <div className="grid gap-8 xl:grid-cols-[1fr_360px] xl:items-start">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
         <div className="flex min-w-0 flex-col gap-8">
           <section className="flex flex-col gap-4">
             <SectionTitle
@@ -83,7 +79,7 @@ export function PlacesBoard({
             )}
             <ul className="grid gap-4 sm:grid-cols-2">
               {saved.map((place) => (
-                <li key={place.id} className="flex flex-col gap-3 rounded-xl border border-line p-4">
+                <li key={place.id} className="flex flex-col gap-3 rounded-[20px] border border-line bg-panel backdrop-blur-xl p-4 sm:p-5">
                   <SpotInfo spot={place} />
                   <PlaceSocialLinks tripId={tripId} placeId={place.id} canEdit={canEdit} />
                   {place.description && <p className="text-sm break-words text-sub">{place.description}</p>}
@@ -102,7 +98,7 @@ export function PlacesBoard({
                     disabled={busy}
                     aria-pressed={isMine(place)}
                     onClick={() => toggle(place)}
-                    className={buttonClass(isMine(place) ? "ink" : "outline")}
+                    className={buttonClass(isMine(place) ? "glass" : "accent")}
                   >
                     {isMine(place) ? "선택 취소" : "나도 가고 싶어요"}
                   </button>
@@ -128,7 +124,7 @@ export function PlacesBoard({
               </SectionTitle>
               <ul className="grid gap-4 sm:grid-cols-2">
                 {fresh.map((spot) => (
-                  <li key={spot.external_id} className="flex flex-col justify-between gap-3 rounded-xl border border-line p-4">
+                  <li key={spot.external_id} className="flex flex-col justify-between gap-3 rounded-[20px] border border-line bg-panel backdrop-blur-xl p-4">
                     <SpotInfo spot={spot} />
                     <button type="button" disabled={busy} onClick={() => addSpot(spot)} className={buttonClass("outline")}>
                       담고 선택하기
@@ -143,11 +139,11 @@ export function PlacesBoard({
 
         <div className="flex min-w-0 flex-col gap-5">
           {canEdit && <AddPlace tripId={tripId} category={category} />}
-          <Card title="내가 고른 곳" tone="soft" side={<Badge>{places.filter(isMine).length}곳</Badge>}>
+          <Card title="내가 고른 곳" side={<Badge>{places.filter(isMine).length}곳</Badge>}>
             {places.some(isMine) ? (
               <ul className="flex flex-col gap-2">
                 {places.filter(isMine).map((place) => (
-                  <li key={place.id} className="flex justify-between gap-3 text-[15px]">
+                  <li key={place.id} className="flex justify-between gap-3 border-t border-line pt-2.5 text-[15px] first:border-0 first:pt-0">
                     <span className="min-w-0 break-words">{place.name}</span>
                     <span className="shrink-0 text-sm text-sub">{CATEGORY[place.category]}</span>
                   </li>
@@ -247,7 +243,7 @@ function InstagramPreview({ endpoint, url }: { endpoint: string; url: string }) 
             strategy="lazyOnload"
             onReady={processInstagramEmbeds}
           />
-          <div className="overflow-hidden rounded-lg bg-white">
+          <div className="overflow-hidden rounded-[14px] bg-white text-deep">
             <blockquote
               className="instagram-media"
               data-instgrm-permalink={url}
@@ -288,7 +284,7 @@ function PlaceTrustBadges({ name, address }: { name: string; address: string | n
           target="_blank"
           rel="noreferrer"
           title={`${badge.issuer} · ${badge.detail}`}
-          className="inline-flex items-center rounded-full border border-accent/20 bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent transition-colors hover:border-accent/40"
+          className="inline-flex items-center rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-semibold text-deep transition-colors hover:bg-white"
         >
           {badge.label}
           <span aria-hidden className="ml-1">↗</span>
@@ -369,7 +365,7 @@ function PlaceSocialLinks({
   }
 
   return (
-    <section className="rounded-lg bg-soft p-3">
+    <section className="rounded-[14px] bg-field p-3.5">
       <button
         type="button"
         onClick={() => void toggle()}
@@ -384,7 +380,7 @@ function PlaceSocialLinks({
           {loading && <p className="text-xs text-sub">공유 게시물을 불러오는 중...</p>}
           {links?.length === 0 && !loading && <p className="text-xs text-sub">아직 공유된 게시물이 없어요.</p>}
           {links?.map((link) => (
-            <div key={link.id} className="flex flex-col gap-2 rounded-lg bg-white p-2.5">
+            <div key={link.id} className="flex flex-col gap-2 rounded-[14px] bg-field p-3">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <a
@@ -501,7 +497,7 @@ function AddPlace({ tripId, category }: { tripId: string; category: Category }) 
           <input name="link_url" type="url" placeholder="https://" className={inputClass} />
         </label>
         <ErrorText>{error}</ErrorText>
-        <button type="submit" disabled={busy} className={buttonClass("ink")}>
+        <button type="submit" disabled={busy} className={buttonClass("accent")}>
           {busy ? "추가하는 중..." : "추가하고 선택하기"}
         </button>
         <p className="text-[13px] break-keep text-sub">직접 추가한 곳은 지도 위치를 몰라서 이동시간 계산에서 빠져요.</p>

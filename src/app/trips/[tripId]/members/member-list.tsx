@@ -37,7 +37,7 @@ export function MemberList({
                   disabled={busy}
                   aria-label={`${member.name} 권한`}
                   onChange={(event) => run(() => callApi("PATCH", path(member.user_id), { role: event.target.value }))}
-                  className="min-h-11 rounded-lg border border-line bg-white px-3 text-base sm:text-sm"
+                  className="min-h-11 rounded-full border border-line bg-field px-4 text-base sm:text-sm"
                 >
                   <option value="editor">{ROLE.editor}</option>
                   <option value="viewer">{ROLE.viewer}</option>

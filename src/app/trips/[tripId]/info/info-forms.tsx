@@ -49,7 +49,7 @@ export function BasicsForm({ trip }: { trip: Trip }) {
       <div className="col-span-2 empty:hidden">
         <ErrorText>{error}</ErrorText>
       </div>
-      <button type="submit" disabled={busy} className={buttonClass("ink", "col-span-2")}>
+      <button type="submit" disabled={busy} className={buttonClass("accent", "col-span-2")}>
         {busy ? "저장하는 중..." : "기본 정보 저장"}
       </button>
       <p role="status" className="col-span-2 text-[13px] break-keep text-sub">

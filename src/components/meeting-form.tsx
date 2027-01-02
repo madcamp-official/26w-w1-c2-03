@@ -52,7 +52,7 @@ export function MeetingForm({ trip, onSaved }: { trip: Trip; onSaved?: () => voi
       <div className="col-span-2 empty:hidden">
         <ErrorText>{error}</ErrorText>
       </div>
-      <button type="submit" disabled={busy} className={buttonClass("ink", "col-span-2")}>
+      <button type="submit" disabled={busy} className={buttonClass("accent", "col-span-2")}>
         {busy ? "저장하는 중..." : "집합 정보 저장"}
       </button>
       <p role="status" className="col-span-2 text-sm text-accent empty:hidden">

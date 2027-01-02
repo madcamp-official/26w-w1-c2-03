@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TripScreen, type TripContext } from "@/components/trip-screen";
-import { buttonClass, Card, Empty } from "@/components/ui";
+import { buttonClass, Card, Empty, PageTitle } from "@/components/ui";
 import { formatWon } from "@/lib/format";
 import { loadSelectedItinerary } from "@/lib/trips/load";
 import { BudgetForm } from "./budget-form";
@@ -40,20 +40,10 @@ async function Budget({ supabase, trip, base, canEdit }: TripContext) {
 
   return (
     <>
-      <div>
-        <h1 className="text-2xl font-bold sm:text-[28px]">예상 예산</h1>
-        <p className="mt-2 text-sub">확정한 일정으로 어림한 금액이에요. 알게 된 가격으로 고쳐 주세요.</p>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-xl bg-accent-soft p-6">
-          <p className="text-sm font-medium">한 사람</p>
-          <p className="mt-1 text-3xl font-bold text-accent">{formatWon(Math.ceil(total / trip.headcount))}</p>
-        </div>
-        <div className="rounded-xl bg-soft p-6">
-          <p className="text-sm font-medium text-sub">{trip.headcount}명 전체</p>
-          <p className="mt-1 text-3xl font-bold">{formatWon(total)}</p>
-        </div>
-      </div>
+      <PageTitle
+        title={`한 사람에 ${formatWon(Math.ceil(total / trip.headcount))}`}
+        sub={`${trip.headcount}명이면 모두 ${formatWon(total)}이에요. 확정한 일정으로 어림한 금액이니 알게 된 가격으로 고쳐 주세요.`}
+      />
       <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
         <Card title="항목별 금액">
           <ul className="flex flex-col gap-4">
@@ -66,8 +56,8 @@ async function Budget({ supabase, trip, base, canEdit }: TripContext) {
                     <span className="text-sm text-sub">(1인 {formatWon(Math.ceil(cost / trip.headcount))})</span>
                   </span>
                 </div>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-fill">
-                  <div className="h-full rounded-full bg-accent" style={{ width: `${(cost / most) * 100}%` }} />
+                <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-fill">
+                  <div className="h-full rounded-full bg-white" style={{ width: `${(cost / most) * 100}%` }} />
                 </div>
               </li>
             ))}

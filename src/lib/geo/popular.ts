@@ -12,6 +12,8 @@ const POPULAR: Record<string, string> = {
   남해: "다랭이 마을과 독일마을", 제주: "오름과 바다", 서귀포: "폭포와 올레길",
 };
 
+export const POPULAR_NAMES = Object.keys(POPULAR);
+
 export type RegionIdea = { name: string; description: string; average_km: number | null; max_km: number | null };
 
 // 구성원 출발지에서 직선거리가 한 사람에게 몰리지 않는 순서로 정리
