@@ -12,6 +12,7 @@ export type MapRegion = {
   x: number;
   y: number;
   box: number[]; // 사진을 채울 네모: x, y, 너비, 높이
+  major: boolean; // 인기 여행지나 후보
 };
 
 const VIEW = { x: -60, y: 12, width: 930, height: 964 };
@@ -204,11 +205,14 @@ function Shape({
             ? "fill-white/80 stroke-[3.5]"
             : votes !== undefined
               ? "fill-accent stroke-1"
-              : "fill-white/40 stroke-[0.8] group-hover/region:fill-white/65"
+              : region.major
+                ? "fill-white/40 stroke-[0.8] group-hover/region:fill-white/65"
+                : "fill-white/15 stroke-[0.8] group-hover/region:fill-white/65"
         }`}
       />
       {/* 작은 지역도 누르기 쉽게 보이지 않는 동그라미를 둠 */}
-      <circle cx={region.x} cy={region.y} r="17" fill="transparent" />
+      {/* 모든 지역에 두면 이웃 지역을 가려서 인기 여행지에만 둠 */}
+      {region.major && <circle cx={region.x} cy={region.y} r="17" fill="transparent" />}
     </g>
   );
 }

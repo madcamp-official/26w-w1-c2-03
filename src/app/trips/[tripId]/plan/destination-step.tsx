@@ -34,11 +34,11 @@ export async function DestinationStep({ supabase, trip, members, canEdit }: Trip
     };
   });
 
-  // 지도에서 고를 수 있는 곳: 인기 여행지와, 직접 추가한 후보 중 지도에 있는 곳
-  const shapes: Record<string, Omit<MapRegion, "name">> = koreaMap.regions;
-  const regions = [...new Set([...POPULAR_NAMES, "서울", "울릉", ...candidates.map(({ name }) => name)])].flatMap(
-    (name) => (shapes[name] ? [{ name, ...shapes[name] }] : []),
-  );
+  // 지도의 모든 시·군을 고를 수 있음. 인기 여행지와 후보는 진하게 표시하고 위에 그림
+  const major = new Set([...POPULAR_NAMES, "서울", "울릉", ...candidates.map(({ name }) => name)]);
+  const regions = Object.entries(koreaMap.regions as Record<string, Omit<MapRegion, "name" | "major">>)
+    .map(([name, shape]) => ({ name, major: major.has(name), ...shape }))
+    .sort((a, b) => Number(a.major) - Number(b.major));
 
   return (
     <DestinationBoard
