@@ -165,7 +165,7 @@ export function SpotInfo({\n  spot,\n  officialSource = false,\n}: {\n  spot: Pi
     <div className="flex gap-3">
       <Photo src={spot.image_url} name={spot.name} className="size-20" />
       <div className="min-w-0">
-        <h3 className="font-bold break-words">{spot.name}</h3>\n        {officialSource && (\n          <a\n            href={`https://korean.visitkorea.or.kr/search/search_list.do?keyword=${encodeURIComponent(spot.name)}`}\n            target="_blank"\n            rel="noreferrer"\n            className="mt-1 inline-flex items-center rounded-full border border-line px-2 py-0.5 text-[11px] font-medium text-sub hover:bg-soft"\n            title="한국관광공사 공식 관광정보 검색 결과 보기"\n          >\n            한국관광공사 공식 관광정보 ↗\n          </a>\n        )}
+        <h3 className="font-bold break-words">{spot.name}</h3>\n        {officialSource && (\n          <a\n            href="https://korean.visitkorea.or.kr/main/main2.do"\n            target="_blank"\n            rel="noreferrer"\n            className="mt-1 inline-flex items-center rounded-full border border-line px-2 py-0.5 text-[11px] font-medium text-sub hover:bg-soft"\n            title="한국관광공사가 운영하는 대한민국 구석구석 공식 사이트"\n          >\n            한국관광공사 제공 정보 ↗\n          </a>\n        )}
         {spot.address && <p className="mt-0.5 text-[13px] break-words text-sub">{spot.address}</p>}
         <a
           href={mapLink(spot.name)}
