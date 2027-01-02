@@ -182,6 +182,10 @@ export function SpotInfo({ spot }: { spot: Pick<Spot, "name" | "address" | "phon
   );
 }
 
+function processInstagramEmbeds() {
+  if (typeof window !== "undefined") window.instgrm?.Embeds?.process();
+}
+
 declare global {
   interface Window {
     instgrm?: { Embeds?: { process: () => void } };
@@ -193,12 +197,8 @@ function InstagramPreview({ endpoint, url }: { endpoint: string; url: string }) 
   const [state, setState] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [error, setError] = useState("");
 
-  function processEmbeds() {
-    window.instgrm?.Embeds?.process();
-  }
-
   useEffect(() => {
-    if (open && state === "ready") processEmbeds();
+    if (open && state === "ready") processInstagramEmbeds();
   }, [open, state]);
 
   async function toggle() {
@@ -243,7 +243,7 @@ function InstagramPreview({ endpoint, url }: { endpoint: string; url: string }) 
           <Script
             src="https://www.instagram.com/embed.js"
             strategy="lazyOnload"
-            onReady={processEmbeds}
+            onReady={processInstagramEmbeds}
           />
           <div className="overflow-hidden rounded-lg bg-white">
             <blockquote
