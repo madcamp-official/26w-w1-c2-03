@@ -1,7 +1,8 @@
 import { requireTrip } from "@/lib/api/auth";
 import { api, ok, unwrap } from "@/lib/api/http";
 import { oneOf, pick, readBody } from "@/lib/api/validate";
-import { getDestinationId } from "@/lib/trips/destination";
+import { getConfirmedDestination, getDestinationId } from "@/lib/trips/destination";
+import { getInstagramPopularityEvidence } from "@/lib/external/instagram-popularity";
 import { placeFields, newSpotFields, sourceOf } from "@/lib/trips/fields";
 
 type Params = { tripId: string };
@@ -31,13 +32,31 @@ export const GET = api<Params>(async (request, { tripId }) => {
 export const POST = api<Params>(async (request, { tripId }) => {
   const { supabase, userId } = await requireTrip(tripId, "edit");
   const input = pick(await readBody(request), { ...placeFields, ...newSpotFields }, ["category", "name"]);
-  const destination_id = input.destination_id ?? (await getDestinationId(supabase, tripId));
+  const destination = input.external_id
+    ? await getConfirmedDestination(supabase, tripId)
+    : null;
+  const destination_id =
+    input.destination_id ?? destination?.id ?? (await getDestinationId(supabase, tripId));
   const source = sourceOf(input.external_id);
+  const socialPopularity =
+    input.external_id && destination
+      ? (await getInstagramPopularityEvidence(destination.name, input.category, [
+          { external_id: input.external_id, name: input.name },
+        ])).get(input.external_id) ?? null
+      : null;
+
   return ok(
     unwrap(
       await supabase
         .from("places")
-        .insert({ ...input, destination_id, source, trip_id: tripId, added_by: userId })
+        .insert({
+          ...input,
+          destination_id,
+          source,
+          social_popularity: socialPopularity,
+          trip_id: tripId,
+          added_by: userId,
+        })
         .select("*")
         .single(),
     ),
