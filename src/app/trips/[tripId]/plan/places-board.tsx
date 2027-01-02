@@ -83,6 +83,7 @@ export function PlacesBoard({
               {saved.map((place) => (
                 <li key={place.id} className="flex flex-col gap-3 rounded-xl border border-line p-4">
                   <SpotInfo spot={place} officialSource={Boolean(place.external_id)} />
+                  <PlaceSocialLinks tripId={tripId} placeId={place.id} canEdit={canEdit} />
                   {place.description && <p className="text-sm break-words text-sub">{place.description}</p>}
                   {place.cost_per_person !== null && (
                     <p className="text-sm font-medium">1인 {formatWon(place.cost_per_person)}</p>
@@ -160,12 +161,29 @@ export function PlacesBoard({
   );
 }
 
-export function SpotInfo({\n  spot,\n  officialSource = false,\n}: {\n  spot: Pick<Spot, "name" | "address" | "phone" | "image_url">;\n  officialSource?: boolean;\n}) {
+export function SpotInfo({
+  spot,
+  officialSource = false,
+}: {
+  spot: Pick<Spot, "name" | "address" | "phone" | "image_url">;
+  officialSource?: boolean;
+}) {
   return (
     <div className="flex gap-3">
       <Photo src={spot.image_url} name={spot.name} className="size-20" />
       <div className="min-w-0">
-        <h3 className="font-bold break-words">{spot.name}</h3>\n        {officialSource && (\n          <a\n            href="https://korean.visitkorea.or.kr/main/main2.do"\n            target="_blank"\n            rel="noreferrer"\n            className="mt-1 inline-flex items-center rounded-full border border-line px-2 py-0.5 text-[11px] font-medium text-sub hover:bg-soft"\n            title="한국관광공사가 운영하는 대한민국 구석구석 공식 사이트"\n          >\n            한국관광공사 제공 정보 ↗\n          </a>\n        )}
+        <h3 className="font-bold break-words">{spot.name}</h3>
+        {officialSource && (
+          <a
+            href="https://korean.visitkorea.or.kr/main/main2.do"
+            target="_blank"
+            rel="noreferrer"
+            className="mt-1 inline-flex items-center rounded-full border border-line px-2 py-0.5 text-[11px] font-medium text-sub hover:bg-soft"
+            title="한국관광공사가 운영하는 대한민국 구석구석 공식 사이트"
+          >
+            한국관광공사 제공 정보 ↗
+          </a>
+        )}
         {spot.address && <p className="mt-0.5 text-[13px] break-words text-sub">{spot.address}</p>}
         <a
           href={mapLink(spot.name)}
@@ -177,6 +195,145 @@ export function SpotInfo({\n  spot,\n  officialSource = false,\n}: {\n  spot: Pi
         </a>
       </div>
     </div>
+  );
+}
+
+type SocialLink = {
+  id: string;
+  url: string;
+  added_by: string | null;
+  created_at: string;
+  profile: { name: string } | null;
+};
+
+function PlaceSocialLinks({
+  tripId,
+  placeId,
+  canEdit,
+}: {
+  tripId: string;
+  placeId: string;
+  canEdit: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [links, setLinks] = useState<SocialLink[] | null>(null);
+  const [url, setUrl] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const endpoint = `/api/trips/${tripId}/places/${placeId}/social-links`;
+
+  async function toggle() {
+    const next = !open;
+    setOpen(next);
+    if (!next || links !== null) return;
+    setLoading(true);
+    setError("");
+    try {
+      setLinks(await callApi<SocialLink[]>("GET", endpoint));
+    } catch (reason) {
+      setError((reason as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function add(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!url.trim()) return;
+    setBusy(true);
+    setError("");
+    try {
+      const link = await callApi<SocialLink>("POST", endpoint, { url });
+      setLinks((before) => [link, ...(before ?? [])]);
+      setUrl("");
+    } catch (reason) {
+      setError((reason as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(linkId: string) {
+    if (!window.confirm("이 인스타그램 링크를 삭제할까요?")) return;
+    setBusy(true);
+    setError("");
+    try {
+      await callApi("DELETE", `${endpoint}/${linkId}`);
+      setLinks((before) => (before ?? []).filter((link) => link.id !== linkId));
+    } catch (reason) {
+      setError((reason as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="rounded-lg bg-soft p-3">
+      <button
+        type="button"
+        onClick={() => void toggle()}
+        aria-expanded={open}
+        className="flex min-h-8 w-full items-center justify-between gap-2 text-left text-sm font-semibold"
+      >
+        <span>인스타 게시물 공유</span>
+        <span className="text-sub">{open ? "접기" : links === null ? "열기 +" : `${links.length}개 보기 +`}</span>
+      </button>
+      {open && (
+        <div className="mt-3 flex flex-col gap-3">
+          {loading && <p className="text-xs text-sub">공유 게시물을 불러오는 중...</p>}
+          {links?.length === 0 && !loading && <p className="text-xs text-sub">아직 공유된 게시물이 없어요.</p>}
+          {links?.map((link) => (
+            <div key={link.id} className="flex items-center justify-between gap-3 rounded-lg bg-white p-2.5">
+              <div className="min-w-0">
+                <a
+                  href={link.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-sm font-medium text-accent underline"
+                >
+                  Instagram 게시물 보기 ↗
+                </a>
+                <p className="mt-0.5 text-xs text-sub">
+                  {link.profile?.name ?? "여행자"} · {new Date(link.created_at).toLocaleDateString("ko-KR")}
+                </p>
+              </div>
+              {canEdit && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void remove(link.id)}
+                  className="shrink-0 text-xs text-sub underline disabled:opacity-50"
+                >
+                  삭제
+                </button>
+              )}
+            </div>
+          ))}
+          {canEdit && (
+            <form onSubmit={add} className="flex flex-col gap-2">
+              <label className={labelClass}>
+                인스타그램 게시물 또는 릴스 URL
+                <input
+                  type="url"
+                  value={url}
+                  onChange={(event) => setUrl(event.target.value)}
+                  placeholder="https://www.instagram.com/reel/..."
+                  className={inputClass}
+                />
+              </label>
+              <button type="submit" disabled={busy || !url.trim()} className={buttonClass("outline")}>
+                {busy ? "저장 중..." : "게시물 링크 공유"}
+              </button>
+            </form>
+          )}
+          <ErrorText>{error}</ErrorText>
+          <p className="text-[11px] leading-relaxed text-sub">
+            게시물 링크만 저장합니다. 비공개이거나 삭제된 게시물은 일행도 볼 수 없을 수 있어요.
+          </p>
+        </div>
+      )}
+    </section>
   );
 }
 
