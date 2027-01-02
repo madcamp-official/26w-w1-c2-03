@@ -287,7 +287,7 @@ const normalize = (value: string) =>
   value
     .normalize("NFKC")
     .toLocaleLowerCase("ko-KR")
-    .replace(/[\\s·&()（）［］【】,，.\-_/]/g, "");
+    .replace(/[\s·&()（）［］【】,，./_-]/g, "");
 
 export function getPlaceTrustBadges(place: { name: string; address?: string | null }): PlaceTrustBadge[] {
   const name = normalize(place.name);
