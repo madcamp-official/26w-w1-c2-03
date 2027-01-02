@@ -7,7 +7,7 @@ create table public.place_social_links (
   url         text not null
               check (
                 char_length(url) between 1 and 1000
-                and url ~* '^https://(www\\.)?instagram\\.com/(p|reel|tv)/'
+                and url ~* '^https://(www[.])?instagram[.]com/(p|reel|tv)/[A-Za-z0-9_-]+/?$'
               ),
   added_by    uuid references public.profiles (id) on delete set null,
   created_at  timestamptz not null default now(),
