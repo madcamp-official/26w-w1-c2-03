@@ -483,7 +483,7 @@ function socialPopularityBadge(
     issuer: "Instagram 공개 게시물 분석",
     detail: `최근 ${evidence.windowDays}일 공개 인기 게시물 ${evidence.postCount}건 분석 · 평균 좋아요 ${Math.round(evidence.avgLikes ?? 0).toLocaleString("ko-KR")} · 평균 댓글 ${Math.round(evidence.avgComments ?? 0).toLocaleString("ko-KR")} (측정 ${new Date(measuredAt).toLocaleDateString("ko-KR")})`,
     sourceUrl,
-    priority: 58,
+    priority: 54,
   };
 }
 
@@ -507,5 +507,5 @@ export function getPlaceTrustBadges(place: {
     if (!unique.has(badge.id)) unique.set(badge.id, badge);
   }
 
-  return [...unique.values()].sort((a, b) => a.priority - b.priority).slice(0, 3);
+  return [...unique.values()].sort((a, b) => a.priority - b.priority).slice(0, 4);
 }
