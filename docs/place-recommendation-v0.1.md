@@ -145,7 +145,7 @@ v0.1에서는 관광지(12) + 문화시설(14)을 함께 수집해 관광지 후
 - `INSTAGRAM_USER_ID`: API 호출 주체인 Instagram 프로페셔널 계정 ID
 - `INSTAGRAM_GRAPH_API_VERSION`: Graph API 버전(기본값 `v27.0`)
 
-이 기능은 Instagram 비즈니스/크리에이터 프로페셔널 계정과 Meta 앱 설정이 필요하다. Facebook Login 방식을 사용하는 경우 프로페셔널 계정과 Facebook Page 연결 및 공개 콘텐츠 접근 권한 승인을 확인해야 한다. 인증 정보가 없거나 권한·한도 오류가 발생하면 추천 목록은 그대로 제공하고 SNS 배지만 표시하지 않는다.
+이 기능은 Instagram 비즈니스/크리에이터 프로페셔널 계정과 Meta 앱 설정이 필요하다. Meta App Review에서 Instagram Public Content Access 기능과 instagram_basic 권한 승인을 받아야 한다. 해시태그 검색은 계정당 7일 동안 고유 해시태그 최대 30개를 조회할 수 있고, top_media/recent_media 호출도 해당 한도에 포함된다. 동일 목적지에서는 해시태그 하나만 조회하도록 제한한다. 인증 정보가 없거나 권한·한도 오류가 발생하면 추천 목록은 그대로 제공하고 SNS 배지만 표시하지 않는다.
 
 ### 저장 및 표시
 - 추천 결과에는 서버가 검증한 `socialPopularity` 근거를 포함한다.
