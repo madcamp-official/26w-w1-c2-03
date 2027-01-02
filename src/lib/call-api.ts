@@ -1,5 +1,5 @@
 // 화면("use client")에서 우리 API를 부를 때 사용. 실패하면 사용자에게 보여줄 문구를 담은 Error를 던짐
-export async function callApi<T>(method: "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: object): Promise<T> {
+export async function callApi<T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: object): Promise<T> {
   let response: Response;
   try {
     response = await fetch(path, {
