@@ -130,7 +130,8 @@ function buildEvidence(
   );
 
   const perPostScores = matching.map(({ item, index }) => {
-    const rankScore = MAX_MEDIA <= 1 ? 50 : ((MAX_MEDIA - Math.min(index, MAX_MEDIA - 1)) / (MAX_MEDIA - 1)) * 100;
+    const resultCount = Math.max(1, media.length);
+    const rankScore = resultCount <= 1 ? 50 : ((resultCount - Math.min(index, resultCount - 1)) / (resultCount - 1)) * 100;
     const engagement = Math.max(0, Number(item.like_count) || 0) +
       Math.max(0, Number(item.comments_count) || 0) * 2;
     const engagementScore = percentile(engagement, engagements);
@@ -176,7 +177,7 @@ export async function getInstagramPopularityEvidence(
   const config = configuration();
   if (!config) return result;
 
-  const destinationTag = normalize(destinationName);
+  const destinationTag = normalize(destinationName).replace(/(특별자치도|특별시|광역시|시|군)$/g, "");
   if (!destinationTag) return result;
   const hashtag = `${destinationTag}여행`;
   if (hashtag.length > 30) return result;
