@@ -5,9 +5,9 @@ import { remember } from "./request";
 const SERVICE = "한국관광공사";
 
 // 모여의 기존 카테고리 안에서 함께 수집할 관광공사 콘텐츠 유형.
-// 관광지는 관광지(12) 외에 문화시설(14), 여행코스(25)도 후보로 포함한다.
+// 관광지는 관광지(12)와 문화시설(14)을 포함한다. 여행코스(25)는 별도 코스 유형으로 다룬다.
 const CONTENT_TYPES = {
-  sight: [12, 14, 25],
+  sight: [12, 14],
   food: [39],
   activity: [28],
   stay: [32],
@@ -58,11 +58,12 @@ function distanceKm(
   const radians = (degrees: number) => (degrees * Math.PI) / 180;
   const latDelta = radians(to.lat - from.lat);
   const lngDelta = radians(to.lng - from.lng);
-  const a =
+  const rawA =
     Math.sin(latDelta / 2) ** 2 +
     Math.cos(radians(from.lat)) *
       Math.cos(radians(to.lat)) *
       Math.sin(lngDelta / 2) ** 2;
+  const a = Math.min(1, Math.max(0, rawA));
 
   return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
