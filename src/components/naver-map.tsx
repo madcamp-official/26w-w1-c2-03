@@ -32,6 +32,8 @@ declare global {
 
 const CLIENT_ID = process.env.NEXT_PUBLIC_NAVER_MAPS_CLIENT_ID;
 let loading: Promise<NaverMaps> | null = null;
+const AUTH_ERROR = "네이버 지도 인증에 실패해서 위치만 간단히 그렸어요.";
+let authFailed = false; // 한 번 실패하면 페이지를 새로 열 때까지 지도를 쓸 수 없음
 
 // 지도 스크립트는 한 번만 불러옴
 function loadNaverMaps() {
@@ -73,12 +75,16 @@ export function NaverMap({
     let cancelled = false;
     let map: NaverMapInstance | null = null;
     // 키가 틀리거나 등록하지 않은 주소에서 열면 네이버가 이 함수를 부름
-    window.navermap_authFailure = () =>
-      setError("네이버 지도 인증에 실패했어요. 키와 등록한 웹 서비스 주소를 확인해 주세요.");
+    window.navermap_authFailure = () => {
+      console.error("네이버 지도 인증 실패: 키와, 네이버 클라우드에 등록한 Web 서비스 URL을 확인하세요");
+      authFailed = true;
+      setError(AUTH_ERROR);
+    };
 
     loadNaverMaps()
       .then((maps) => {
         if (cancelled || !element.current) return;
+        if (authFailed) throw new Error(AUTH_ERROR);
         const spots = JSON.parse(data) as MapPoint[];
         const path = spots.map((spot) => new maps.LatLng(spot.lat, spot.lng));
         map = new maps.Map(element.current, {
@@ -100,11 +106,16 @@ export function NaverMap({
         }
       })
       .catch((reason: Error) => {
-        if (!cancelled) setError(reason.message);
+        console.error("네이버 지도 오류", reason);
+        if (!cancelled) setError(authFailed ? AUTH_ERROR : "지도를 불러오지 못해서 위치만 간단히 그렸어요.");
       });
     return () => {
       cancelled = true;
-      map?.destroy();
+      try {
+        map?.destroy();
+      } catch {
+        // 인증에 실패하면 네이버가 지도 기능을 지워 버려서 destroy에서 오류가 남. 그냥 두면 화면 전체가 멈춤
+      }
     };
   }, [data, showPath]);
 
