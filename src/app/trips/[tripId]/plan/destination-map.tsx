@@ -13,6 +13,7 @@ export type MapRegion = {
   y: number;
   box: number[]; // 사진을 채울 네모: x, y, 너비, 높이
   major: boolean; // 인기 여행지나 후보
+  province: number; // 속한 시·도 (land의 순서)
 };
 
 const VIEW = { x: -60, y: 12, width: 930, height: 964 };
@@ -41,6 +42,9 @@ export function DestinationMap({
   useEffect(() => () => clearTimeout(timer.current), []);
   const stopWaiting = () => clearTimeout(timer.current);
   const shown = regions.find((region) => region.name === active);
+  // 시·군 선은 마우스가 있는 시·도에만 그림. 마우스가 없으면(터치 화면 등) 고른 지역의 시·도
+  const [near, setNear] = useState<number | null>(null);
+  const opened = near ?? shown?.province;
 
   // 사진 카드의 버튼을 누르러 가는 길에 다른 지역을 스쳐도 바뀌지 않게 잠깐 기다림
   function hover(name: string) {
@@ -58,6 +62,8 @@ export function DestinationMap({
       key={region.name}
       region={region}
       on={region.name === active}
+      open={region.province === opened}
+      onNear={() => setNear(region.province)}
       votes={votes[region.name]}
       onHover={hover}
       onLeave={stopWaiting}
@@ -79,6 +85,7 @@ export function DestinationMap({
       >
         <svg
           viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.width} ${VIEW.height}`}
+          onMouseLeave={() => setNear(null)}
           className="size-full drop-shadow-[0_10px_30px_rgb(0_0_0/0.35)]"
           role="group"
           aria-label="대한민국 지도에서 여행지 고르기"
@@ -166,6 +173,8 @@ export function DestinationMap({
 function Shape({
   region,
   on,
+  open,
+  onNear,
   votes,
   onHover,
   onLeave,
@@ -174,6 +183,8 @@ function Shape({
 }: {
   region: MapRegion;
   on: boolean;
+  open: boolean; // 시·군 선을 보여줄지
+  onNear: () => void;
   votes?: number; // 후보일 때만 있음
   onHover: (name: string) => void;
   onLeave: () => void;
@@ -187,9 +198,16 @@ function Shape({
       tabIndex={0}
       aria-pressed={on}
       aria-label={votes === undefined ? name : `${name}, 후보, ${votes}표`}
-      onMouseEnter={() => onHover(name)}
+      onMouseEnter={() => {
+        onNear();
+        onHover(name);
+      }}
       onMouseLeave={onLeave}
-      onFocus={(event) => event.currentTarget.matches(":focus-visible") && onLook(name)}
+      onFocus={(event) => {
+        if (!event.currentTarget.matches(":focus-visible")) return;
+        onNear();
+        onLook(name);
+      }}
       onClick={() => onPick(name)}
       onKeyDown={(event) => {
         if (event.key !== "Enter" && event.key !== " ") return;
@@ -207,7 +225,9 @@ function Shape({
               ? "fill-accent stroke-1"
               : region.major
                 ? "fill-white/40 stroke-[0.8] group-hover/region:fill-white/65"
-                : "fill-white/15 stroke-[0.8] group-hover/region:fill-white/65"
+                : open
+                  ? "fill-white/10 stroke-[0.8] group-hover/region:fill-white/55"
+                  : "fill-transparent stroke-transparent"
         }`}
       />
       {/* 작은 지역도 누르기 쉽게 보이지 않는 동그라미를 둠 */}
