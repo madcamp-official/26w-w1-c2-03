@@ -8,6 +8,7 @@
 
 export const RECOMMENDATION_VERSION = "0.1";
 export const NEUTRAL_SCORE = 50;
+export const MIN_COMPARABLE_COHORT_SIZE = 5;
 
 export const RECOMMENDATION_WEIGHTS = {
   popularity: {
@@ -140,15 +141,14 @@ export function scorePlaceRecommendation(signals: RecommendationSignals): Recomm
 
 /**
  * Convert a raw metric to a percentile score within a comparable cohort.
- * peers must contain values for the same region, category and time window.
- * Tied values receive the average rank. A single-item cohort is neutral.
+ * peerValues excludes the current place and must use the same region, category and time window.
+ * Small cohorts are ignored to avoid unstable 0/100 scores. Tied values receive the average rank.
  */
 export function percentileScore(value: number, peers: number[]): number | null {
   if (!Number.isFinite(value)) return null;
 
-  const cohort = peers.filter(Number.isFinite);
-  if (cohort.length === 0) return null;
-  if (cohort.length === 1) return NEUTRAL_SCORE;
+  const cohort = [...peers.filter(Number.isFinite), value];
+  if (cohort.length < MIN_COMPARABLE_COHORT_SIZE) return null;
 
   const lowerCount = cohort.filter((peer) => peer < value).length;
   const equalCount = cohort.filter((peer) => peer === value).length;
@@ -190,10 +190,9 @@ export function bayesianAdjustedRating(
 export function rankPercentileScore(rank: number, resultCount: number): number | null {
   if (
     !Number.isInteger(rank) || !Number.isInteger(resultCount) ||
-    resultCount < 1 || rank < 1 || rank > resultCount
+    resultCount < MIN_COMPARABLE_COHORT_SIZE || rank < 1 || rank > resultCount
   ) {
     return null;
   }
-  if (resultCount === 1) return NEUTRAL_SCORE;
   return round(((resultCount - rank) / (resultCount - 1)) * 100);
 }
