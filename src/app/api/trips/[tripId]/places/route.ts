@@ -53,7 +53,7 @@ export const POST = api<Params>(async (request, { tripId }) => {
           ...input,
           destination_id,
           source,
-          social_popularity: socialPopularity,
+          ...(socialPopularity ? { social_popularity: socialPopularity } : {}),
           trip_id: tripId,
           added_by: userId,
         })
