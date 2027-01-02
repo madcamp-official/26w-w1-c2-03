@@ -18,8 +18,10 @@ export type SocialPopularityEvidence = {
   verified: true;
   score: number; // 동일 지역·카테고리·관측 기간 내 정규화된 0~100 화제성 점수
   postCount: number; // 분석에 실제 사용한 공개 게시물 표본 수
-  windowDays: number; // 7~30일
+  windowDays: number; // 최근 관측 기간(일)
   measuredAt: string; // ISO 날짜/시각
+  avgLikes?: number; // 분석 표본의 게시물당 평균 좋아요 수
+  avgComments?: number; // 분석 표본의 게시물당 평균 댓글 수
   sourceUrl?: string | null; // 근거가 되는 공개 Instagram 게시물 또는 해시태그 URL
 };
 
@@ -479,7 +481,7 @@ function socialPopularityBadge(
     id: "social-popular",
     label: "SNS 인기",
     issuer: "Instagram 공개 게시물 분석",
-    detail: `최근 ${evidence.windowDays}일 공개 게시물 ${evidence.postCount}건 분석 · 화제성 상위권 (측정 ${new Date(measuredAt).toLocaleDateString("ko-KR")})`,
+    detail: `최근 ${evidence.windowDays}일 공개 인기 게시물 ${evidence.postCount}건 분석 · 평균 좋아요 ${Math.round(evidence.avgLikes ?? 0).toLocaleString("ko-KR")} · 평균 댓글 ${Math.round(evidence.avgComments ?? 0).toLocaleString("ko-KR")} (측정 ${new Date(measuredAt).toLocaleDateString("ko-KR")})`,
     sourceUrl,
     priority: 58,
   };
