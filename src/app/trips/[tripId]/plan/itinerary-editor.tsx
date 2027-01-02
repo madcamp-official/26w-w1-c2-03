@@ -127,7 +127,7 @@ export function ItineraryEditor({
         {plan.label}안 자세히 보기
       </SectionTitle>
       {outOfRange && (
-        <p className="rounded-[10px] bg-warn-soft px-4 py-3 text-sm font-medium">
+        <p className="rounded-[16px] border border-warn/40 bg-panel backdrop-blur-xl text-warn px-4 py-3 text-sm font-medium">
           여행 날짜가 줄어서 마지막 날 뒤의 일정은 보이지 않아요. 일정을 다시 만들거나 저장하면 정리돼요.
         </p>
       )}
@@ -139,9 +139,9 @@ export function ItineraryEditor({
         ))}
       </div>
 
-      <div className="grid gap-8 xl:grid-cols-[1fr_440px] xl:items-start">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="flex min-w-0 flex-col gap-4">
-          {today.length === 0 && <p className="rounded-xl bg-soft px-5 py-8 text-center text-sub">이날은 일정이 없어요.</p>}
+          {today.length === 0 && <p className="rounded-[20px] border border-line bg-panel backdrop-blur-xl px-5 py-8 text-center text-sub">이날은 일정이 없어요.</p>}
           <ol className="flex flex-col">
             {today.map((item, index) => {
               const place = places.find(({ id }) => id === item.place_id);
@@ -153,7 +153,7 @@ export function ItineraryEditor({
                       ↓ {TRAVEL[item.travel_mode]} 약 {formatMinutes(item.travel_minutes)}
                     </p>
                   )}
-                  <div className={`rounded-xl border border-line p-4 ${item.travel_minutes === null && index ? "mt-3" : ""}`}>
+                  <div className={`rounded-[20px] border border-line bg-panel backdrop-blur-xl p-4 ${item.travel_minutes === null && index ? "mt-3" : ""}`}>
                     <div className="flex items-start gap-3">
                       <span className="w-11 shrink-0 pt-0.5 font-bold text-accent">
                         {item.start_time?.slice(0, 5) ?? "--:--"}
@@ -283,7 +283,7 @@ export function ItineraryEditor({
           )}
           <ErrorText>{error}</ErrorText>
           {draft && (
-            <div className="sticky bottom-3 flex flex-wrap items-center gap-2 rounded-xl bg-ink p-4 text-white shadow-lg">
+            <div className="sticky bottom-24 z-20 flex flex-wrap items-center gap-2 rounded-[20px] border border-white bg-[#26343a] p-4 shadow-xl lg:bottom-5">
               <p className="mr-auto text-sm font-medium">저장하지 않은 수정이 있어요</p>
               <button type="button" disabled={busy} onClick={() => setDraft(null)} className={buttonClass("outline")}>
                 되돌리기
@@ -322,7 +322,7 @@ function SmallButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="min-h-9 min-w-9 cursor-pointer rounded-lg border border-line px-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40"
+      className="min-h-9 min-w-9 cursor-pointer rounded-full border border-line px-2.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40"
     >
       {children}
     </button>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Badge, buttonClass, Chip, Empty, ErrorText, inputClass, labelClass } from "@/components/ui";
+import { Badge, buttonClass, Chip, Empty, ErrorText, inputClass, labelClass, PageTitle } from "@/components/ui";
 import { callApi } from "@/lib/call-api";
 import type { ReservationStatus } from "@/lib/trips/types";
 import { useAction } from "@/lib/use-action";
@@ -27,14 +27,13 @@ const STATUS: [ReservationStatus, string, "warn" | "accent" | "plain"][] = [
 export function ReservationBoard({ rows, canEdit }: { rows: Row[]; canEdit: boolean }) {
   const [filter, setFilter] = useState<ReservationStatus | null>(null);
   const [open, setOpen] = useState("");
+  const left = rows.filter(({ reservation_status: status }) => status === "needed" || status === "planned").length;
+  const title = rows.length === 0 ? "예약" : left ? `예약할 곳이 ${left}개 남았어요` : "남은 예약이 없어요";
   const shown = rows.filter((row) => !filter || row.reservation_status === filter);
 
   return (
     <>
-      <div>
-        <h1 className="text-2xl font-bold sm:text-[28px]">예약</h1>
-        <p className="mt-2 text-sub">담아 둔 숙소와 장소의 예약 상태를 함께 확인해요.</p>
-      </div>
+      <PageTitle title={title} sub="숙소와 장소의 예약 상태를 함께 확인해요." />
       {rows.length === 0 ? (
         <Empty>숙소나 장소를 담으면 여기에 나와요.</Empty>
       ) : (
@@ -54,7 +53,7 @@ export function ReservationBoard({ rows, canEdit }: { rows: Row[]; canEdit: bool
             {shown.map((row) => {
               const [, name, kind] = STATUS.find(([status]) => status === row.reservation_status)!;
               return (
-                <li key={row.id} className="rounded-xl border border-line p-4 sm:px-5">
+                <li key={row.id} className="rounded-[20px] border border-line bg-panel backdrop-blur-xl p-4 sm:px-5">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                     <div className="min-w-0 flex-1">
                       <p className="text-[13px] text-sub">{row.type}</p>
@@ -142,7 +141,7 @@ function EditForm({ row, onSaved }: { row: Row; onSaved: () => void }) {
       <div className="empty:hidden sm:col-span-2">
         <ErrorText>{error}</ErrorText>
       </div>
-      <button type="submit" disabled={busy} className={buttonClass("ink", "sm:col-span-2")}>
+      <button type="submit" disabled={busy} className={buttonClass("accent", "sm:col-span-2")}>
         {busy ? "저장하는 중..." : "저장"}
       </button>
     </form>

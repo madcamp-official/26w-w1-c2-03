@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { NaverMap } from "@/components/naver-map";
-import { Badge, buttonClass, Card, Chip, Empty, ErrorText, Facts, Photo } from "@/components/ui";
+import { Badge, buttonClass, Card, Chip, Empty, ErrorText, Facts, PageTitle, Photo } from "@/components/ui";
 import { callApi } from "@/lib/call-api";
 import { formatDay, formatMinutes, mapLink } from "@/lib/format";
 import { CATEGORY, TRAVEL, type Item, type Itinerary, type Place, type Stay } from "@/lib/trips/types";
@@ -38,6 +38,9 @@ export function Timeline({
   const placeOf = (item: Item) => places.find(({ id }) => id === item.place_id);
   const spotOf = (item: Item) => placeOf(item) ?? stays.find(({ id }) => id === item.accommodation_id);
   const visited = items.filter((item) => item.visit_status === "visited").length;
+  const visiting = items.find((item) => item.visit_status === "visiting");
+  const next = items.find((item) => item.visit_status === "planned");
+  const title = visiting ? `지금은 ${visiting.title}` : visited && next ? `다음은 ${next.title}` : `${day}일차 일정`;
   const points = items.flatMap((item) => {
     const spot = spotOf(item);
     return spot?.lat != null && spot.lng != null ? [{ lat: spot.lat, lng: spot.lng, title: item.title }] : [];
@@ -45,19 +48,23 @@ export function Timeline({
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold sm:text-[28px]">{plan.title}</h1>
-          <p className="mt-1 text-sub">
-            {items.length}개 일정 중 {visited}개를 다녀왔어요
-          </p>
-        </div>
+      <PageTitle title={title} sub={`${plan.title} · ${items.length}개 일정 중 ${visited}개를 다녀왔어요`}>
+        {(visiting ?? next) && (
+          <a
+            href={mapLink(spotOf((visiting ?? next)!)?.address ?? (visiting ?? next)!.title)}
+            target="_blank"
+            rel="noreferrer"
+            className={buttonClass("accent")}
+          >
+            길찾기
+          </a>
+        )}
         {canEdit && (
-          <Link href={`/trips/${tripId}/plan?step=5`} className={buttonClass("outline")}>
+          <Link href={`/trips/${tripId}/plan?step=5`} className={buttonClass("glass")}>
             일정 수정
           </Link>
         )}
-      </div>
+      </PageTitle>
       <div className="flex flex-wrap gap-2">
         {dates.map((date, index) => (
           <Chip key={date} on={day === index + 1} onClick={() => setDay(index + 1)}>
@@ -66,7 +73,7 @@ export function Timeline({
         ))}
       </div>
       <ErrorText>{error}</ErrorText>
-      <div className="grid gap-8 xl:grid-cols-[1fr_440px] xl:items-start">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="min-w-0">
           {items.length === 0 && <Empty>이날은 일정이 없어요.</Empty>}
           <ol className="flex flex-col gap-3">
@@ -82,9 +89,9 @@ export function Timeline({
                     </p>
                   )}
                   <div
-                    className={`flex flex-col gap-3 rounded-xl border p-4 ${
-                      item.visit_status === "visiting" ? "border-accent bg-accent-soft" : "border-line"
-                    } ${item.visit_status === "visited" ? "bg-soft" : ""}`}
+                    className={`flex flex-col gap-3 rounded-[20px] border bg-panel p-4 backdrop-blur-xl sm:p-5 ${
+                      item.visit_status === "visiting" ? "border-2 border-white" : "border-line"
+                    } ${item.visit_status === "visited" ? "opacity-70" : ""}`}
                   >
                     <div className="flex gap-3">
                       {spot && <Photo src={spot.image_url} name={item.title} className="size-16" />}
@@ -100,7 +107,7 @@ export function Timeline({
                       </div>
                       {booking && (
                         <div>
-                          <Badge kind={booking === "예약 완료" ? "accent" : "warn"}>{booking}</Badge>
+                          <Badge kind={booking === "예약 완료" ? "ink" : "warn"}>{booking}</Badge>
                         </div>
                       )}
                     </div>

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TripScreen, type TripContext } from "@/components/trip-screen";
-import { Badge, buttonClass, Card, Facts } from "@/components/ui";
-import { unwrap } from "@/lib/api/http";
+import { Icon } from "@/components/icons";
+import { buttonClass, Card, Empty, Facts, PageTitle, panelClass, Photo, SectionTitle } from "@/components/ui";
 import { todayInKorea, tripDays } from "@/lib/date";
-import { formatMeeting, formatWon } from "@/lib/format";
+import { formatMeeting, formatMinutes, formatWon } from "@/lib/format";
 import { loadPlaces, loadSelectedItinerary, loadStays } from "@/lib/trips/load";
 import { STEP_NAMES, STEP_STATUS } from "@/lib/trips/types";
 
@@ -18,22 +18,19 @@ export default function OverviewPage(props: PageProps<"/trips/[tripId]">) {
   );
 }
 
-async function Overview({ supabase, trip, steps, members, me, base, canEdit }: TripContext) {
-  const [destination, places, stays, plan] = await Promise.all([
-    trip.destination_id
-      ? supabase.from("destinations").select("name").eq("id", trip.destination_id).maybeSingle()
-      : { data: null, error: null },
+async function Overview({ supabase, trip, steps, members, me, base, canEdit, place }: TripContext) {
+  const [places, stays, plan] = await Promise.all([
     loadPlaces(supabase, trip),
     loadStays(supabase, trip),
     loadSelectedItinerary(supabase, trip),
   ]);
-  const place = unwrap(destination) as { name: string } | null;
   const stay = stays.find(({ id }) => id === trip.accommodation_id);
   const today = todayInKorea();
   const passed = tripDays(trip.start_date, today);
   const length = tripDays(trip.start_date, trip.end_date);
   const during = passed >= 1 && passed <= length;
-  const dday = passed < 1 ? `D-${1 - passed}` : during ? `${passed}일째` : "다녀왔어요";
+  const name = place ?? trip.title;
+  const title = passed < 1 ? `${name}까지 ${1 - passed}일` : during ? `${name}, ${passed}일째예요` : `${name}, 잘 다녀왔나요?`;
   const step = steps.find(({ status }) => status !== "done");
   const finished = steps.filter(({ status }) => status === "done").length;
 
@@ -61,86 +58,120 @@ async function Overview({ supabase, trip, steps, members, me, base, canEdit }: T
 
   return (
     <>
-      <div className="flex flex-col gap-4 rounded-2xl bg-accent p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-9">
-        <div className="min-w-0">
-          <p className="text-[40px] leading-tight font-bold">{dday}</p>
-          <h1 className="mt-1 text-lg font-medium break-words">
-            {place ? `${place.name}에서 함께하는 ${trip.title}` : "여행지를 아직 안 정했어요"}
-          </h1>
-        </div>
-        <Link href={during ? `${base}/timeline` : `${base}/plan`} className={buttonClass("outline")}>
-          {during ? "오늘 일정 보기" : step && canEdit ? "계획 이어서 하기" : "계획 보기"}
+      <PageTitle
+        title={title}
+        sub={
+          !place
+            ? "여행지를 아직 안 정했어요. 지도에서 함께 골라 보세요."
+            : step
+              ? `계획 6단계 중 ${finished}단계를 마쳤어요.`
+              : toBook.length
+                ? "계획이 모두 끝났어요. 이제 예약만 챙기면 돼요."
+                : "계획도 예약도 모두 끝났어요. 이제 떠나기만 하면 돼요."
+        }
+      >
+        <Link href={during || !step ? `${base}/timeline` : `${base}/plan`} className={buttonClass("accent")}>
+          {during ? "오늘 일정 보기" : !step ? "타임라인 보기" : canEdit ? "계획 이어서 하기" : "계획 보기"}
         </Link>
-      </div>
+        {!step && (
+          <Link href={`${base}/plan`} className={buttonClass("glass")}>
+            {canEdit ? "계획 고치기" : "계획 보기"}
+          </Link>
+        )}
+      </PageTitle>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="다음 할 일">
-          {todos.length === 0 && <p className="text-sub">모두 끝났어요. 여행 갈 준비가 됐어요!</p>}
-          <ul className="flex flex-col">
-            {todos.map(([name, href]) => (
-              <li key={href + name} className="border-t border-line first:border-0">
-                <Link href={href} className="flex justify-between gap-3 py-3 font-medium">
-                  <span>{name}</span>
-                  <span aria-hidden className="text-sub">
-                    ›
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start xl:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="flex min-w-0 flex-col gap-10">
+          <section className="flex flex-col gap-4">
+            <SectionTitle side={<More href={`${base}/timeline`}>전체 보기</More>}>
+              {day === 1 ? "첫날은 이렇게 움직여요" : `${day}일차는 이렇게 움직여요`}
+            </SectionTitle>
+            {dayItems.length === 0 ? (
+              <Empty>{plan ? "이날은 일정이 없어요." : "일정을 확정하면 여기에 보여요."}</Empty>
+            ) : (
+              <ol className={`px-4 sm:px-5 ${panelClass}`}>
+                {dayItems.slice(0, 6).map((item) => {
+                  const spot = spots.find(({ id }) => id === (item.place_id ?? item.accommodation_id));
+                  return (
+                    <li key={item.id} className="flex items-center gap-4 border-t border-line py-3.5 first:border-0">
+                      <span className="w-12 shrink-0 font-semibold">{item.start_time?.slice(0, 5) ?? "--:--"}</span>
+                      <Photo src={spot?.image_url} name={item.title} className="size-12" />
+                      <span className="min-w-0">
+                        <span className="block font-semibold break-words">{item.title}</span>
+                        {item.duration_minutes ? (
+                          <span className="block text-sm text-sub">{formatMinutes(item.duration_minutes)}</span>
+                        ) : null}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </section>
 
-        <Card title="계획 진행" side={<Badge>{finished}/6 완료</Badge>}>
-          <ul className="grid grid-cols-2 gap-2">
-            {steps.map(({ step, status }) => (
-              <li key={step}>
-                <Link href={`${base}/plan?step=${step}`} className="block rounded-lg bg-soft px-3.5 py-2.5">
-                  <span className="block text-sm font-bold">
-                    {step}. {STEP_NAMES[step - 1]}
-                  </span>
-                  <span
-                    className={`text-[13px] ${status === "done" ? "text-accent" : status === "needs_review" ? "text-warn" : "text-sub"}`}
+          <section className="flex flex-col gap-4">
+            <SectionTitle side={<span className="text-sm text-sub">{finished}/6</span>}>
+              {step ? "계획 6단계" : "계획 6단계를 마쳤어요"}
+            </SectionTitle>
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {steps.map(({ step, status }) => (
+                <li key={step}>
+                  <Link
+                    href={`${base}/plan?step=${step}`}
+                    className={`flex min-h-14 items-center justify-between gap-2 px-5 transition-colors hover:border-white/50 ${panelClass}`}
                   >
-                    {STEP_STATUS[status]}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
-
-        <Card title={`${day}일차 일정`} side={<More href={`${base}/timeline`}>전체 보기</More>}>
-          {dayItems.length === 0 ? (
-            <p className="text-sub">{plan ? "이날은 일정이 없어요." : "일정을 확정하면 여기에 보여요."}</p>
-          ) : (
-            <ol className="flex flex-col gap-2.5">
-              {dayItems.slice(0, 6).map((item) => (
-                <li key={item.id} className="flex gap-3">
-                  <span className="w-12 shrink-0 font-bold text-accent">{item.start_time?.slice(0, 5) ?? "--:--"}</span>
-                  <span className="min-w-0 break-words">{item.title}</span>
+                    <span className="font-semibold">
+                      {step}. {STEP_NAMES[step - 1]}
+                    </span>
+                    {status === "done" ? (
+                      <>
+                        <Icon name="check" />
+                        <span className="sr-only">완료</span>
+                      </>
+                    ) : (
+                      <span className={`text-[13px] ${status === "needs_review" ? "text-warn" : "text-sub"}`}>
+                        {STEP_STATUS[status]}
+                      </span>
+                    )}
+                  </Link>
                 </li>
               ))}
-            </ol>
-          )}
-        </Card>
+            </ul>
+          </section>
+        </div>
 
-        <Card title="한눈에 보기" side={<More href={`${base}/info`}>여행 정보</More>}>
-          <Facts
-            rows={[
-              ["여행지", place?.name ?? "미정"],
-              ["숙소", stay?.name ?? "미정"],
-              [
-                "집합",
-                trip.meeting_place
-                  ? `${trip.meeting_place}${trip.meeting_at ? ` · ${formatMeeting(trip.meeting_at)}` : ""}`
-                  : "미정",
-              ],
-              ["구성원", members.map((member) => member.name).join(", ")],
-              ["남은 예약", `${toBook.length}건`],
-              ["예상 비용", total === null ? "일정 확정 전" : `1인 약 ${formatWon(Math.ceil(total / trip.headcount))}`],
-            ]}
-          />
-        </Card>
+        <div className="flex min-w-0 flex-col gap-5">
+          <Card title={todos.length ? `남은 일 ${todos.length}개` : "남은 일"}>
+            {todos.length === 0 && <p className="text-sub">모두 끝났어요. 여행 갈 준비가 됐어요!</p>}
+            <ul className="flex flex-col">
+              {todos.map(([name, href]) => (
+                <li key={href + name} className="border-t border-line first:border-0">
+                  <Link href={href} className="flex items-center justify-between gap-3 py-3.5 font-medium">
+                    {name}
+                    <Icon name="next" className="size-4" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+          <Card title="한눈에 보기" side={<More href={`${base}/info`}>여행 정보</More>}>
+            <Facts
+              rows={[
+                ["여행지", place ?? "미정"],
+                ["숙소", stay?.name ?? "미정"],
+                [
+                  "집합",
+                  trip.meeting_place
+                    ? `${trip.meeting_place}${trip.meeting_at ? ` · ${formatMeeting(trip.meeting_at)}` : ""}`
+                    : "미정",
+                ],
+                ["구성원", members.map((member) => member.name).join(", ")],
+                ["남은 예약", `${toBook.length}건`],
+                ["예상 비용", total === null ? "일정 확정 전" : `1인 약 ${formatWon(Math.ceil(total / trip.headcount))}`],
+              ]}
+            />
+          </Card>
+        </div>
       </div>
     </>
   );

@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MeetingForm } from "@/components/meeting-form";
 import { TripScreen, type TripContext } from "@/components/trip-screen";
-import { Avatar, Badge, buttonClass, Card, Facts } from "@/components/ui";
-import { unwrap } from "@/lib/api/http";
+import { Avatar, Badge, buttonClass, Card, Facts, PageTitle } from "@/components/ui";
 import { formatMeeting, formatNights, formatPeriod, formatWon, mapLink } from "@/lib/format";
 import { loadPlaces, loadStays } from "@/lib/trips/load";
 import { CATEGORY, ROLE } from "@/lib/trips/types";
@@ -19,15 +18,11 @@ export default function InfoPage(props: PageProps<"/trips/[tripId]/info">) {
   );
 }
 
-async function Info({ supabase, trip, members, me, base, canEdit }: TripContext) {
-  const [destination, places, stays] = await Promise.all([
-    trip.destination_id
-      ? supabase.from("destinations").select("name").eq("id", trip.destination_id).maybeSingle()
-      : { data: null, error: null },
+async function Info({ supabase, trip, members, me, base, canEdit, place }: TripContext) {
+  const [places, stays] = await Promise.all([
     loadPlaces(supabase, trip),
     loadStays(supabase, trip),
   ]);
-  const place = unwrap(destination) as { name: string } | null;
   const stay = stays.find(({ id }) => id === trip.accommodation_id);
   const mode = trip.transport_mode && { transit: "대중교통", car: "자동차", mixed: "섞어서" }[trip.transport_mode];
   const link = (href: string, text: string) => (
@@ -38,7 +33,7 @@ async function Info({ supabase, trip, members, me, base, canEdit }: TripContext)
 
   return (
     <>
-      <h1 className="text-2xl font-bold sm:text-[28px]">여행 정보</h1>
+      <PageTitle title="필요한 정보를 한곳에" sub="여행 중에도 여기서 바로 확인해요." />
       <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
         <Card title="기본 정보">
           {canEdit ? (
@@ -104,7 +99,7 @@ async function Info({ supabase, trip, members, me, base, canEdit }: TripContext)
             <p className="text-sub">아직 정하지 않았어요.</p>
           )}
         </Card>
-        <Card title={place ? `${place.name}에서 담은 장소` : "담은 장소"} side={link(`${base}/plan?step=3`, "장소 보기")}>
+        <Card title={place ? `${place}에서 담은 장소` : "담은 장소"} side={link(`${base}/plan?step=3`, "장소 보기")}>
           {places.length === 0 && <p className="text-sub">아직 담은 장소가 없어요.</p>}
           <ul className="flex flex-col gap-2">
             {places.map((spot) => (

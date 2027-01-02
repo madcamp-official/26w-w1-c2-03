@@ -37,10 +37,10 @@ export function InviteLink({ title, url }: { title: string; url: string }) {
         value={url}
         aria-label="초대 링크"
         onFocus={(event) => event.target.select()}
-        className={`${inputClass} border-soft bg-soft`}
+        className={`${inputClass}`}
       />
       <div className="flex gap-2">
-        <button type="button" onClick={copy} className={buttonClass("ink", "flex-1")}>
+        <button type="button" onClick={copy} className={buttonClass("accent", "flex-1")}>
           링크 복사
         </button>
         {canShare && (

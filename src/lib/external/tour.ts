@@ -80,3 +80,33 @@ export function searchByKeyword(keyword: string) {
       .filter((spot) => usable(spot) && spot.lat !== null),
   );
 }
+
+// 지역을 대표하는 사진 한 장의 주소. 없으면 null
+// 대표 장소 이름으로 찾고, 못 찾으면 그 지역에서 사진이 있는 관광지를 씀
+export async function findRegionPhoto(
+  region: { name: string; lat: number; lng: number },
+  keyword?: string,
+): Promise<string | null> {
+  return remember(`tour:photo:${region.name}`, 60 * 24, async () => {
+    if (keyword) {
+      const rows = await callDataGoKr(SERVICE, "B551011/KorService2/searchKeyword2", {
+        ...common,
+        numOfRows: 30,
+        pageNo: 1,
+        arrange: "O", // 사진이 있는 곳만 제목순
+        keyword,
+      });
+      const shortName = region.name.split(" ").at(-1)!;
+      const score = (row: (typeof rows)[number]) =>
+        (readField(row, "contenttypeid") === String(CONTENT_TYPE.sight) ? 0 : 1000) +
+        (readField(row, "addr1").includes(shortName) ? 0 : 500) +
+        // 출처만 밝히면 되는 사진(Type1)을 먼저 씀
+        (readField(row, "cpyrhtDivCd") === "Type1" ? 0 : 5) +
+        readField(row, "title").length; // "경복궁 야간관람"보다 "경복궁"
+      const best = rows.filter((row) => readField(row, "firstimage")).toSorted((a, b) => score(a) - score(b))[0];
+      if (best) return toSpot(best).image_url;
+    }
+    const nearby = await searchNearby("sight", region, { order: "distance", count: 10 });
+    return nearby.find((spot) => spot.image_url)?.image_url ?? null;
+  });
+}

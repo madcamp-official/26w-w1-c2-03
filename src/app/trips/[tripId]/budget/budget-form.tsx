@@ -48,7 +48,7 @@ export function BudgetForm({ tripId, plan, headcount }: { tripId: string; plan: 
       <div className="col-span-2 empty:hidden">
         <ErrorText>{error}</ErrorText>
       </div>
-      <button type="submit" disabled={busy} className={buttonClass("ink", "col-span-2")}>
+      <button type="submit" disabled={busy} className={buttonClass("accent", "col-span-2")}>
         {busy ? "저장하는 중..." : "금액 저장"}
       </button>
     </form>

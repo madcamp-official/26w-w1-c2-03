@@ -3,8 +3,9 @@ import { io } from "next/cache";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Backdrop } from "@/components/backdrop";
 import { SiteHeader } from "@/components/site-header";
-import { Avatar, buttonClass, Loading, Notice } from "@/components/ui";
+import { Avatar, buttonClass, Loading, Notice, PageTitle, panelClass } from "@/components/ui";
 import { getSupabase } from "@/lib/api/auth";
 import { ApiError, unwrap } from "@/lib/api/http";
 import { limitCalls } from "@/lib/api/limit";
@@ -41,6 +42,7 @@ async function InviteView({ params }: Pick<PageProps<"/invite/[code]">, "params"
   const path = `/invite/${code}`;
   return (
     <>
+      <Backdrop region="강릉" size="full" />
       <SiteHeader next={path} />
       <InviteCard code={decodeURIComponent(code)} path={path} />
     </>
@@ -82,14 +84,17 @@ async function InviteCard({ code, path }: { code: string; path: string }) {
   ];
 
   return (
-    <main className="mx-auto flex w-full max-w-[640px] flex-col px-5 py-6 sm:py-14">
-      <div className="flex flex-col gap-5 sm:rounded-xl sm:border sm:border-line sm:p-8">
+    <main className="mx-auto flex w-full max-w-[600px] flex-1 flex-col gap-7 px-4 pt-10 pb-16 sm:pt-16">
+      <PageTitle
+        title={invite.title}
+        sub={full ? "자리가 모두 찼어요." : `같이 갈래요? ${invite.headcount - invite.member_count}자리 남았어요.`}
+      />
+      <div className={`flex flex-col gap-4 p-5 sm:p-8 ${panelClass}`}>
         <p className="flex items-center gap-3 font-medium text-sub">
           <Avatar name={inviter} />
           {inviter} 님이 초대했어요
         </p>
-        <h1 className="text-[26px] font-bold break-words sm:text-[30px]">{invite.title}</h1>
-        <dl className="flex flex-col gap-3 rounded-[10px] bg-soft p-4 sm:p-5">
+        <dl className="flex flex-col gap-3 rounded-[16px] bg-soft p-4 sm:p-5">
           {rows.map(([name, value]) => (
             <div key={name} className="flex items-baseline justify-between gap-4">
               <dt className="shrink-0 text-sm text-sub">{name}</dt>
@@ -107,7 +112,7 @@ async function InviteCard({ code, path }: { code: string; path: string }) {
         ) : (
           <>
             {full && (
-              <p className="rounded-[10px] bg-warn-soft px-4 py-3 text-sm font-medium">
+              <p className="rounded-[16px] border border-warn/40 bg-panel backdrop-blur-xl text-warn px-4 py-3 text-sm font-medium">
                 정원이 찼어요. 참여하려면 여행장에게 인원을 늘려 달라고 해 주세요.
               </p>
             )}

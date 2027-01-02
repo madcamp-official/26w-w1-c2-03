@@ -24,6 +24,12 @@ export function formatNights(start: string, end: string) {
 export const initialOf = (name: string) =>
   /^[가-힣]{3}$/.test(name) ? name[1] : (Array.from(name)[0] ?? "?");
 
+// 강릉 → 강릉으로, 속초 → 속초로, 서울 → 서울로
+export function withRo(word: string) {
+  const last = (word.charCodeAt(word.length - 1) - 0xac00) % 28; // 받침 번호. 8은 ㄹ
+  return `${word}${last > 0 && last !== 8 ? "으로" : "로"}`;
+}
+
 export const formatWon = (amount: number) => `${amount.toLocaleString("ko-KR")}원`;
 
 // 80 → 1시간 20분

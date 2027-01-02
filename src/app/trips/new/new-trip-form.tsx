@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { buttonClass, ErrorText, inputClass } from "@/components/ui";
+import { buttonClass, ErrorText, inputClass, panelClass } from "@/components/ui";
 import { callApi } from "@/lib/call-api";
 import { formatNights } from "@/lib/format";
 
@@ -46,7 +46,7 @@ export function NewTripForm({ today }: { today: string }) {
   const stepper = buttonClass("outline", "w-[51px]");
 
   return (
-    <form onSubmit={submit} className="mt-6 flex flex-col gap-[26px]">
+    <form onSubmit={submit} className={`mt-8 flex flex-col gap-[26px] p-5 sm:p-8 ${panelClass}`}>
       <label className={label}>
         여행명
         <input
@@ -82,7 +82,7 @@ export function NewTripForm({ today }: { today: string }) {
           />
         </label>
       </div>
-      <p className="flex justify-between rounded-lg bg-soft px-4 py-3 text-[15px] font-medium">
+      <p className="flex justify-between rounded-[14px] bg-soft px-4 py-3 text-[15px] font-medium">
         <span className="text-sub">여행 기간</span>
         <span aria-live="polite">
           {start && end && end >= start ? formatNights(start, end) : "날짜를 고르면 계산해요"}
@@ -117,7 +117,7 @@ export function NewTripForm({ today }: { today: string }) {
           </button>
         </div>
       </div>
-      <div className="hidden rounded-[10px] bg-soft p-[18px] sm:block">
+      <div className="hidden rounded-[14px] bg-soft p-[18px] sm:block">
         <p className="text-[15px] font-bold">만든 다음에는</p>
         <p className="mt-1 text-sm text-sub">
           계획 1단계로 이동해 구성원을 초대하고 내 출발지와 취향을 입력해요.

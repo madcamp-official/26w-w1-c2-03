@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
+import { Backdrop } from "@/components/backdrop";
 import { SiteHeader } from "@/components/site-header";
-import { Loading } from "@/components/ui";
+import { Loading, PageTitle } from "@/components/ui";
 import { todayInKorea } from "@/lib/date";
 import { requirePageUser } from "@/lib/page-user";
 import { NewTripForm } from "./new-trip-form";
@@ -22,10 +23,10 @@ async function NewTrip() {
   await requirePageUser("/trips/new");
   return (
     <>
+      <Backdrop region="속초" />
       <SiteHeader next="/trips/new" />
-      <main className="mx-auto w-full max-w-[680px] px-5 py-6 sm:py-14">
-        <h1 className="text-2xl font-bold sm:text-[32px]">새 여행 만들기</h1>
-        <p className="mt-2 text-sub">여행명, 날짜, 인원만 정하면 돼요.</p>
+      <main className="mx-auto w-full max-w-[680px] flex-1 px-4 pt-10 pb-16 sm:pt-14">
+        <PageTitle title="누구와 언제 떠날까요?" sub="세 가지만 정하면 바로 친구를 부를 수 있어요." />
         <NewTripForm today={todayInKorea()} />
       </main>
     </>

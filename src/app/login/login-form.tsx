@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { buttonClass, ErrorText, inputClass } from "@/components/ui";
 import { safeNext } from "@/lib/safe-next";
 import { createClient } from "@/lib/supabase/client";
 
@@ -35,32 +36,29 @@ export function LoginForm({ isDev }: { isDev: boolean }) {
   }
 
   return (
-    <div className="mt-6 flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
       <button
         type="button"
         onClick={() => loginWith("google")}
-        className="cursor-pointer rounded-lg border border-gray-300 px-4 py-3 font-medium"
+        className={buttonClass("accent", "min-h-12")}
       >
         Google로 계속하기
       </button>
       <button
         type="button"
         onClick={() => loginWith("kakao")}
-        className="cursor-pointer rounded-lg bg-[#FEE500] px-4 py-3 font-medium text-black"
+        className={buttonClass("glass", "min-h-12")}
       >
         카카오로 계속하기
       </button>
-      {message && (
-        <p role="alert" className="text-sm text-red-600">
-          {message}
-        </p>
-      )}
+      <ErrorText>{message}</ErrorText>
+      <p className="text-center text-sm text-sub">초대 링크로 왔다면 로그인한 뒤 그 초대로 돌아가요.</p>
       {isDev && (
-        <form onSubmit={loginWithEmail} className="mt-6 flex flex-col gap-2 border-t border-gray-300 pt-6 text-sm">
+        <form onSubmit={loginWithEmail} className="mt-4 flex flex-col gap-2 border-t border-line pt-5 text-sm">
           <p>개발용: Supabase에서 직접 만든 계정으로 로그인 (배포하면 보이지 않아요)</p>
-          <input name="email" type="email" required placeholder="이메일" aria-label="이메일" className="rounded border border-gray-300 px-3 py-2" />
-          <input name="password" type="password" required placeholder="비밀번호" aria-label="비밀번호" className="rounded border border-gray-300 px-3 py-2" />
-          <button type="submit" className="cursor-pointer rounded border border-gray-300 px-3 py-2">
+          <input name="email" type="email" required placeholder="이메일" aria-label="이메일" className={inputClass} />
+          <input name="password" type="password" required placeholder="비밀번호" aria-label="비밀번호" className={inputClass} />
+          <button type="submit" className={buttonClass("outline")}>
             이메일로 로그인
           </button>
         </form>
