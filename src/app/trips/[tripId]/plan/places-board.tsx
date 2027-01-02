@@ -6,7 +6,7 @@ import { Badge, buttonClass, Card, Chip, Empty, ErrorText, inputClass, labelClas
 import { callApi } from "@/lib/call-api";
 import { formatWon, mapLink } from "@/lib/format";
 import { CATEGORY, type Category, type Place } from "@/lib/trips/types";
-import { getPlaceTrustBadges } from "@/lib/trips/place-badges";
+import { getPlaceTrustBadges, type SocialPopularityEvidence } from "@/lib/trips/place-badges";
 import { useAction } from "@/lib/use-action";
 import { spotBody, useSpots, type Spot } from "@/lib/use-spots";
 
@@ -159,13 +159,13 @@ export function PlacesBoard({
   );
 }
 
-export function SpotInfo({ spot }: { spot: Pick<Spot, "name" | "address" | "phone" | "image_url"> }) {
+export function SpotInfo({ spot }: { spot: Pick<Spot, "name" | "address" | "phone" | "image_url"> & { socialPopularity?: SocialPopularityEvidence | null } }) {
   return (
     <div className="flex gap-3">
       <Photo src={spot.image_url} name={spot.name} className="size-20" />
       <div className="min-w-0">
         <h3 className="font-bold break-words">{spot.name}</h3>
-        <PlaceTrustBadges name={spot.name} address={spot.address} />
+        <PlaceTrustBadges name={spot.name} address={spot.address} socialPopularity={spot.socialPopularity} />
         {spot.address && <p className="mt-0.5 text-[13px] break-words text-sub">{spot.address}</p>}
         <a
           href={mapLink(spot.name)}
@@ -271,24 +271,50 @@ function InstagramPreview({ endpoint, url }: { endpoint: string; url: string }) 
   );
 }
 
-function PlaceTrustBadges({ name, address }: { name: string; address: string | null }) {
-  const badges = getPlaceTrustBadges({ name, address });
+function PlaceTrustBadges({
+  name,
+  address,
+  socialPopularity,
+}: {
+  name: string;
+  address: string | null;
+  socialPopularity?: SocialPopularityEvidence | null;
+}) {
+  const badges = getPlaceTrustBadges({ name, address, socialPopularity });
   if (badges.length === 0) return null;
 
   return (
     <div className="mt-1 flex flex-wrap gap-1.5" aria-label="장소 신뢰 배지">
       {badges.map((badge) => (
-        <a
-          key={badge.id}
-          href={badge.sourceUrl}
-          target="_blank"
-          rel="noreferrer"
-          title={`${badge.issuer} · ${badge.detail}`}
-          className="inline-flex items-center rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-semibold text-deep transition-colors hover:bg-white"
-        >
-          {badge.label}
-          <span aria-hidden className="ml-1">↗</span>
-        </a>
+        <span key={badge.id} className="group relative inline-flex">
+          {badge.sourceUrl ? (
+            <a
+              href={badge.sourceUrl}
+              target="_blank"
+              rel="noreferrer"
+              title={`${badge.issuer} · ${badge.detail}`}
+              className="inline-flex items-center rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-semibold text-deep transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              {badge.label}
+              <span aria-hidden className="ml-1">↗</span>
+            </a>
+          ) : (
+            <span
+              tabIndex={0}
+              title={`${badge.issuer} · ${badge.detail}`}
+              className="inline-flex cursor-help items-center rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-semibold text-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              {badge.label}
+            </span>
+          )}
+          <span
+            role="tooltip"
+            className="pointer-events-none invisible absolute left-0 top-full z-50 mt-2 w-64 rounded-lg border border-white/15 bg-[#111719] px-3 py-2 text-left text-[11px] leading-relaxed text-white opacity-0 shadow-xl transition-opacity duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+          >
+            <span className="block font-semibold">{badge.issuer}</span>
+            <span className="mt-0.5 block text-white/80">{badge.detail}</span>
+          </span>
+        </span>
       ))}
     </div>
   );
