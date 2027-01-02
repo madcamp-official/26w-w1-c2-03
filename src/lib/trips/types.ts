@@ -1,4 +1,5 @@
 import type { TravelMode } from "./travel";
+import type { SocialPopularityEvidence } from "./place-badges";
 
 // 화면에서 쓰는 여행 자료의 모양 (DB의 표와 같은 이름)
 
@@ -48,6 +49,7 @@ type SavedSpot = {
   link_url: string | null;
   reservation_status: ReservationStatus;
   reservation_note: string | null;
+  social_popularity?: SocialPopularityEvidence | null;
 };
 export type Category = "sight" | "food" | "activity";
 export type Place = SavedSpot & {
