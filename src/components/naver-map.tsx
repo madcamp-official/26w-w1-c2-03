@@ -27,7 +27,6 @@ declare global {
   interface Window {
     naver?: { maps?: NaverMaps };
     navermap_authFailure?: () => void;
-    moyeoNaverMapReady?: () => void;
   }
 }
 
@@ -43,12 +42,13 @@ function loadNaverMaps() {
       script.remove();
       reject(new Error(message));
     };
-    window.moyeoNaverMapReady = () => {
+    script.src = `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(CLIENT_ID ?? "")}`;
+    script.async = true;
+    // 네이버의 callback은 지도가 준비되기 전에 불려서, 파일을 다 읽은 때(onload)를 기다림
+    script.onload = () => {
       if (window.naver?.maps) resolve(window.naver.maps);
       else fail("지도를 불러오지 못했어요.");
     };
-    script.src = `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(CLIENT_ID ?? "")}&callback=moyeoNaverMapReady`;
-    script.async = true;
     script.onerror = () => fail("지도를 불러오지 못했어요.");
     document.head.append(script);
   });
@@ -89,11 +89,11 @@ export function NaverMap({
           const badge = document.createElement("div");
           badge.textContent = String(index + 1);
           badge.style.cssText =
-            "width:28px;height:28px;border-radius:50%;background:#2563eb;color:#fff;font:600 14px/28px sans-serif;text-align:center;transform:translate(-50%,-50%)";
+            "width:28px;height:28px;border-radius:50%;background:#1f6f54;color:#fff;font:600 14px/28px sans-serif;text-align:center;transform:translate(-50%,-50%)";
           new maps.Marker({ map, position: path[index], title: spot.title, icon: { content: badge } });
         });
         if (path.length > 1) {
-          if (showPath) new maps.Polyline({ map, path, strokeColor: "#2563eb", strokeWeight: 4 });
+          if (showPath) new maps.Polyline({ map, path, strokeColor: "#1f6f54", strokeWeight: 4 });
           const bounds = new maps.LatLngBounds(path[0], path[0]);
           path.forEach((point) => bounds.extend(point));
           map.fitBounds(bounds, 40);
@@ -108,7 +108,67 @@ export function NaverMap({
     };
   }, [data, showPath]);
 
-  const message = CLIENT_ID ? error : "네이버 지도 키(NEXT_PUBLIC_NAVER_MAPS_CLIENT_ID)가 아직 없어요.";
-  if (message) return <p role="alert">{message}</p>;
+  if (!CLIENT_ID || error) {
+    return (
+      <div>
+        <SketchMap points={points} showPath={showPath} className={className} />
+        <p className="mt-2 text-[13px] text-sub">
+          {error || "위치만 간단히 그린 그림이에요. 네이버 지도 키를 넣으면 진짜 지도가 나와요."}
+        </p>
+      </div>
+    );
+  }
   return <div ref={element} className={className} />;
+}
+
+// 지도를 쓸 수 없을 때, 장소끼리의 위치와 순서를 간단히 그림
+function SketchMap({ points, showPath, className }: { points: MapPoint[]; showPath: boolean; className: string }) {
+  const width = 480;
+  const height = 320;
+  const lats = points.map((point) => point.lat);
+  const lngs = points.map((point) => point.lng);
+  const middle = (values: number[]) => (Math.min(...values) + Math.max(...values)) / 2;
+  const shrink = Math.cos((middle(lats) * Math.PI) / 180); // 경도 1도는 위도 1도보다 짧음
+  const spanX = Math.max((Math.max(...lngs) - Math.min(...lngs)) * shrink, 0.004);
+  const spanY = Math.max(Math.max(...lats) - Math.min(...lats), 0.004);
+  const scale = Math.min((width - 140) / spanX, (height - 110) / spanY);
+  // 반올림하지 않으면 서버와 브라우저의 소수점 끝자리가 달라 경고가 남
+  const spots = points.map((point) => ({
+    title: point.title,
+    x: Math.round(width / 2 + (point.lng - middle(lngs)) * shrink * scale),
+    y: Math.round(height / 2 - 8 - (point.lat - middle(lats)) * scale),
+  }));
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      role="img"
+      aria-label={points.length ? `위치 그림: ${points.map((point) => point.title).join(", ")}` : "위치 그림"}
+      className={`rounded-xl bg-fill ${className}`}
+    >
+      {points.length === 0 && (
+        <text x={width / 2} y={height / 2} textAnchor="middle" fontSize="15" fill="#626a73">
+          표시할 위치가 아직 없어요
+        </text>
+      )}
+      {showPath && (
+        <polyline
+          points={spots.map(({ x, y }) => `${x},${y}`).join(" ")}
+          fill="none"
+          stroke="#1f6f54"
+          strokeWidth="3"
+        />
+      )}
+      {spots.map(({ title, x, y }, index) => (
+        <g key={index} textAnchor="middle">
+          <circle cx={x} cy={y} r="13" fill="#1f6f54" />
+          <text x={x} y={y + 5} fontSize="13" fontWeight="700" fill="#fff">
+            {index + 1}
+          </text>
+          <text x={x} y={y + 29} fontSize="12" fontWeight="600" fill="#1e2226" stroke="#e4e7ea" strokeWidth="3" paintOrder="stroke">
+            {title.length > 9 ? `${title.slice(0, 8)}…` : title}
+          </text>
+        </g>
+      ))}
+    </svg>
+  );
 }

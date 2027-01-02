@@ -2,7 +2,7 @@ import type { Supabase } from "@/lib/api/auth";
 import { badRequest, unwrap } from "@/lib/api/http";
 import { tripDays } from "@/lib/date";
 import { askAI, objectSchema } from "@/lib/external/openai";
-import { estimateTravel } from "./itinerary";
+import { estimateTravel } from "./travel";
 
 // AI로 A/B/C 일정을 만드는 과정
 // AI에게는 장소의 짧은 번호(P1, S1)만 주고, 답을 받은 뒤 진짜 id로 바꿈. 없는 번호는 버림

@@ -1,5 +1,6 @@
 import { requireTrip } from "@/lib/api/auth";
-import { api, ok, unwrap } from "@/lib/api/http";
+import { api, badRequest, ok, unwrap } from "@/lib/api/http";
+import { pickChanges, readBody, won } from "@/lib/api/validate";
 
 const COLUMNS = "id, version, label, cost_transport, cost_stay, cost_food, cost_activity";
 
@@ -32,4 +33,22 @@ export const GET = api<{ tripId: string }>(async (_request, { tripId }) => {
       activity: plan.cost_activity,
     },
   });
+});
+
+// 확정한 일정의 예상 비용 수정 (모두 그룹 전체 금액)
+export const PATCH = api<{ tripId: string }>(async (request, { tripId }) => {
+  const { supabase } = await requireTrip(tripId, "edit");
+  const changes = pickChanges(await readBody(request), {
+    cost_transport: won,
+    cost_stay: won,
+    cost_food: won,
+    cost_activity: won,
+  });
+  const trip = unwrap(await supabase.from("trips").select("itinerary_id").eq("id", tripId).single());
+  if (!trip.itinerary_id) throw badRequest("먼저 일정을 확정해 주세요", "ITINERARY_REQUIRED");
+  return ok(
+    unwrap(
+      await supabase.from("itineraries").update(changes).eq("id", trip.itinerary_id).select(COLUMNS).single(),
+    ),
+  );
 });

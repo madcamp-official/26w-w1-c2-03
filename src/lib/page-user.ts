@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { requireUser } from "@/lib/api/auth";
@@ -6,6 +7,7 @@ import { loginPath } from "@/lib/call-api";
 
 // 화면(page.tsx)에서 로그인한 사람을 확인할 때 사용. 로그인하지 않았으면 null
 export const getPageUser = cache(async () => {
+  await io();
   try {
     const { supabase, userId } = await requireUser();
     const profile = unwrap(

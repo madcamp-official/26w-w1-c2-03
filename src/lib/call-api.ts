@@ -1,5 +1,5 @@
 // 화면("use client")에서 우리 API를 부를 때 사용. 실패하면 사용자에게 보여줄 문구를 담은 Error를 던짐
-export async function callApi<T>(method: "POST" | "PATCH", path: string, body?: object): Promise<T> {
+export async function callApi<T>(method: "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: object): Promise<T> {
   let response: Response;
   try {
     response = await fetch(path, {
@@ -15,6 +15,7 @@ export async function callApi<T>(method: "POST" | "PATCH", path: string, body?: 
     goToLogin();
     throw new Error("로그인이 필요해요. 로그인 화면으로 이동할게요.");
   }
+  if (response.status === 204) return undefined as T;
   const result = await response.json().catch(() => null);
   if (!response.ok || !result) {
     throw new Error(result?.error?.message ?? "문제가 생겼어요. 잠시 뒤 다시 시도해 주세요.");

@@ -9,14 +9,21 @@ export async function SiteHeader({ next }: { next: string }) {
   return (
     <header className="border-b border-line bg-white">
       <div className="mx-auto flex h-[72px] w-full max-w-[1240px] items-center justify-between px-5">
-        <Link href="/" className="text-2xl font-bold text-accent">
-          모여
-        </Link>
+        <div className="flex items-center gap-5 sm:gap-8">
+          <Link href="/" className="text-2xl font-bold text-accent">
+            모여
+          </Link>
+          {user && (
+            <Link href="/dashboard" className="py-2.5 font-medium">
+              내 여행
+            </Link>
+          )}
+        </div>
         {user ? (
           <div className="flex items-center gap-3">
             <span className="flex items-center gap-2">
               <Avatar name={user.name} />
-              <span className="max-w-32 truncate text-[15px] font-medium">{user.name}</span>
+              <span className="max-w-32 truncate max-sm:sr-only text-[15px] font-medium">{user.name}</span>
             </span>
             <form action="/auth/logout" method="post">
               <button type="submit" className="min-h-11 cursor-pointer px-2 text-sm text-sub">

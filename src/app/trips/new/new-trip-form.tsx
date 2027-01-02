@@ -125,7 +125,7 @@ export function NewTripForm({ today }: { today: string }) {
       </div>
       <ErrorText>{error}</ErrorText>
       <div className="flex justify-end gap-3 sm:border-t sm:border-line sm:pt-[26px]">
-        <Link href="/" className={buttonClass("outline", "max-sm:hidden")}>
+        <Link href="/dashboard" className={buttonClass("outline", "max-sm:hidden")}>
           취소
         </Link>
         <button type="submit" disabled={busy} className={buttonClass("accent", "max-sm:w-full")}>

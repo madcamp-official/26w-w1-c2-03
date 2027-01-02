@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { buttonClass, ErrorText, inputClass } from "@/components/ui";
+import { buttonClass, Chip, ErrorText, inputClass } from "@/components/ui";
 import { callApi } from "@/lib/call-api";
 
 export type Conditions = {
@@ -36,7 +36,7 @@ export function ConditionsForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
-  const planPath = `/trips/${tripId}/plan`;
+  const planPath = `/trips/${tripId}/plan?step=2`;
 
   function edit(change: () => void) {
     setDone(false);
@@ -108,7 +108,7 @@ export function ConditionsForm({
             나중에 입력
           </Link>
           <button type="submit" disabled={busy} className={buttonClass("accent")}>
-            {busy ? "저장하는 중..." : "저장하고 여행 보기"}
+            {busy ? "저장하는 중..." : "저장하고 여행지 투표하러 가기"}
           </button>
         </div>
       ) : (
@@ -126,20 +126,5 @@ function Chips({ legend, children }: { legend: string; children: ReactNode }) {
       <legend className="text-[13px] font-medium text-sub">{legend}</legend>
       <div className="mt-2 flex flex-wrap gap-2">{children}</div>
     </fieldset>
-  );
-}
-
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      className={`min-h-9 cursor-pointer rounded-full border px-3.5 text-sm font-medium ${
-        on ? "border-ink bg-ink text-white" : "border-line bg-white text-sub"
-      }`}
-    >
-      {children}
-    </button>
   );
 }

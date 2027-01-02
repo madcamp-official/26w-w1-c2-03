@@ -1,0 +1,48 @@
+import type { TripContext } from "@/components/trip-screen";
+import { unwrap } from "@/lib/api/http";
+import { suggestRegions } from "@/lib/geo/popular";
+import { distanceKm, findRegion, REGIONS } from "@/lib/geo/regions";
+import type { Destination } from "@/lib/trips/types";
+import { DestinationBoard } from "./destination-board";
+
+// 계획 2단계: 여행지 후보를 모아 투표하고 하나로 확정
+export async function DestinationStep({ supabase, trip, members, canEdit }: TripContext) {
+  const [destinations, votes] = await Promise.all([
+    supabase.from("destinations").select("id, name, description, lat, lng").eq("trip_id", trip.id).order("created_at"),
+    supabase.from("destination_votes").select("user_id, destination_id").eq("trip_id", trip.id),
+  ]);
+  const allVotes = unwrap(votes);
+  const departures = members.flatMap((member) => member.departure_place ?? []);
+  const origins = departures.flatMap((place) => findRegion(place) ?? []);
+
+  const candidates = (unwrap(destinations) as Destination[]).map(({ lat, lng, ...destination }) => {
+    const distances =
+      lat === null || lng === null ? [] : origins.map((origin) => distanceKm(origin, { lat, lng }));
+    return {
+      ...destination,
+      voters: members
+        .filter((member) =>
+          allVotes.some((vote) => vote.user_id === member.user_id && vote.destination_id === destination.id),
+        )
+        .map(({ name, is_me }) => ({ name, is_me })),
+      average_km: distances.length
+        ? Math.round(distances.reduce((sum, km) => sum + km, 0) / distances.length)
+        : null,
+      max_km: distances.length ? Math.round(Math.max(...distances)) : null,
+    };
+  });
+
+  return (
+    <DestinationBoard
+      tripId={trip.id}
+      candidates={candidates}
+      selectedId={trip.destination_id}
+      hasLaterPlans={Boolean(trip.accommodation_id || trip.itinerary_id)}
+      memberCount={members.length}
+      missingDepartures={members.length - departures.length}
+      ideas={suggestRegions(departures, candidates.map((candidate) => candidate.name))}
+      regionNames={REGIONS.map((region) => region.name)}
+      canEdit={canEdit}
+    />
+  );
+}
