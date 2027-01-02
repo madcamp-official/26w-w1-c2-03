@@ -161,8 +161,8 @@ function buildEvidence(
 }
 
 /**
- * One regional hashtag is queried per destination/category request to conserve
- * Meta's unique-hashtag allowance. Only recent top-media posts whose captions
+ * One regional hashtag is queried per destination to conserve Meta's unique-hashtag
+ * allowance. Only recent top-media posts whose captions
  * explicitly mention a place name are used as evidence.
  *
  * Missing credentials, unavailable permissions, an empty hashtag, or an API
