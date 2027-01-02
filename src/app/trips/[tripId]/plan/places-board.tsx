@@ -159,13 +159,13 @@ export function PlacesBoard({
   );
 }
 
-export function SpotInfo({ spot }: { spot: Pick<Spot, "name" | "address" | "phone" | "image_url"> & { socialPopularity?: SocialPopularityEvidence | null } }) {
+export function SpotInfo({ spot }: { spot: Pick<Spot, "name" | "address" | "phone" | "image_url"> & { socialPopularity?: SocialPopularityEvidence | null; social_popularity?: SocialPopularityEvidence | null } }) {
   return (
     <div className="flex gap-3">
       <Photo src={spot.image_url} name={spot.name} className="size-20" />
       <div className="min-w-0">
         <h3 className="font-bold break-words">{spot.name}</h3>
-        <PlaceTrustBadges name={spot.name} address={spot.address} socialPopularity={spot.socialPopularity} />
+        <PlaceTrustBadges name={spot.name} address={spot.address} socialPopularity={spot.socialPopularity ?? spot.social_popularity} />
         {spot.address && <p className="mt-0.5 text-[13px] break-words text-sub">{spot.address}</p>}
         <a
           href={mapLink(spot.name)}
