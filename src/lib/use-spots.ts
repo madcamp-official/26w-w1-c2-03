@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { callApi } from "./call-api";
+import type { SocialPopularityEvidence } from "./trips/place-badges";
 
 // 관광공사 추천 한 곳. 담을 때는 여기서 필요한 칸만 골라 보냄
 export type Spot = {
@@ -13,6 +14,7 @@ export type Spot = {
   lng: number | null;
   image_url: string | null;
   distance_km?: number | null;
+  socialPopularity?: SocialPopularityEvidence | null;
 };
 type List = { items: Spot[]; page: number; loading: boolean; ended: boolean; error: string };
 const EMPTY: List = { items: [], page: 0, loading: true, ended: false, error: "" };
