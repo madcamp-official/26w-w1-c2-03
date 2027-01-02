@@ -5,20 +5,14 @@ import { findRegion } from "@/lib/geo/regions";
 
 type Params = { tripId: string };
 
-// 여행지 후보와 투표 현황, 저장된 이동시간·교통비
+// 여행지 후보와 투표 현황. 이동시간은 저장하지 않아서 routes/calculate로 조회함
 export const GET = api<Params>(async (_request, { tripId }) => {
   const { supabase, userId } = await requireTrip(tripId);
-  const [destinations, votes, routes] = await Promise.all([
+  const [destinations, votes] = await Promise.all([
     supabase.from("destinations").select("*").eq("trip_id", tripId).order("created_at"),
     supabase.from("destination_votes").select("user_id, destination_id").eq("trip_id", tripId),
-    supabase
-      .from("member_routes")
-      .select("user_id, destination_id, mode, duration_minutes, cost")
-      .eq("trip_id", tripId)
-      .not("destination_id", "is", null),
   ]);
   const allVotes = unwrap(votes);
-  const allRoutes = unwrap(routes);
   return ok(
     unwrap(destinations).map((destination) => {
       const mine = allVotes.filter((vote) => vote.destination_id === destination.id);
@@ -26,9 +20,6 @@ export const GET = api<Params>(async (_request, { tripId }) => {
         ...destination,
         vote_count: mine.length,
         voted_by_me: mine.some((vote) => vote.user_id === userId),
-        routes: allRoutes
-          .filter((route) => route.destination_id === destination.id)
-          .map(({ user_id, mode, duration_minutes, cost }) => ({ user_id, mode, duration_minutes, cost })),
       };
     }),
   );

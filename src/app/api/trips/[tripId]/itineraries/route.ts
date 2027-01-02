@@ -27,5 +27,5 @@ export const GET = api<{ tripId: string }>(async (_request, { tripId }) => {
     ) as unknown as ItineraryRow | null;
     selected = row && sortItems(row);
   }
-  return ok({ version, itineraries, selected });
+  return ok({ version, itineraries, selected_itinerary_id: selectedId, selected });
 });

@@ -42,7 +42,7 @@ export async function getCarRoute(from: Point, to: Point): Promise<CarRoute> {
     throw externalError(SERVICE, `HTTP ${status}, 결과 코드 ${json.code ?? "없음"}`);
   }
   return {
-    duration_minutes: Math.round(summary.duration / 60_000), // 밀리초로 옴
+    duration_minutes: Math.ceil(summary.duration / 60_000), // 밀리초로 옴
     distance_m: summary.distance,
     toll_fare: summary.tollFare ?? 0,
     fuel_price: summary.fuelPrice ?? 0,

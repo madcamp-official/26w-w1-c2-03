@@ -2,7 +2,7 @@ import { requireTrip } from "@/lib/api/auth";
 import { api, ok, unwrap } from "@/lib/api/http";
 import { pick, readBody } from "@/lib/api/validate";
 import { getDestinationId } from "@/lib/trips/destination";
-import { accommodationFields, sourceFields } from "@/lib/trips/fields";
+import { accommodationFields, newSpotFields, sourceOf } from "@/lib/trips/fields";
 import { averageDistanceKm, getPickedPoints } from "@/lib/trips/picked";
 
 type Params = { tripId: string };
@@ -32,13 +32,14 @@ export const GET = api<Params>(async (_request, { tripId }) => {
 // 숙소 후보 추가
 export const POST = api<Params>(async (request, { tripId }) => {
   const { supabase, userId } = await requireTrip(tripId, "edit");
-  const input = pick(await readBody(request), { ...accommodationFields, ...sourceFields }, ["name"]);
-  const destination_id = await getDestinationId(supabase, tripId);
+  const input = pick(await readBody(request), { ...accommodationFields, ...newSpotFields }, ["name"]);
+  const destination_id = input.destination_id ?? (await getDestinationId(supabase, tripId));
+  const source = sourceOf(input.external_id);
   return ok(
     unwrap(
       await supabase
         .from("accommodations")
-        .insert({ ...input, destination_id, trip_id: tripId, added_by: userId })
+        .insert({ ...input, destination_id, source, trip_id: tripId, added_by: userId })
         .select("*")
         .single(),
     ),

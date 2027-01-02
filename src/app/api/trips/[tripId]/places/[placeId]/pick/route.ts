@@ -1,5 +1,5 @@
 import { requireTrip } from "@/lib/api/auth";
-import { api, notFound, ok, unwrap } from "@/lib/api/http";
+import { api, noContent, notFound, ok, unwrap } from "@/lib/api/http";
 import { isUuid } from "@/lib/api/validate";
 
 type Params = { tripId: string; placeId: string };
@@ -36,5 +36,5 @@ export const DELETE = api<Params>(async (_request, { tripId, placeId }) => {
       .eq("place_id", placeId)
       .eq("user_id", userId),
   );
-  return ok({ place_id: placeId, picked: false });
+  return noContent();
 });

@@ -1,9 +1,8 @@
 import { requireTrip } from "@/lib/api/auth";
 import { api, badRequest, notFound, ok, unwrap } from "@/lib/api/http";
-import {
-  int, isUuid, nullable, oneOf, pick, readBody, str, time, uuid, type Json,
-} from "@/lib/api/validate";
+import { int, isUuid, nullable, oneOf, pick, readBody, uuid, type Json } from "@/lib/api/validate";
 import { tripDays } from "@/lib/date";
+import { itemFields } from "@/lib/trips/fields";
 import { ITINERARY_COLUMNS, sortItems, type ItineraryRow } from "@/lib/trips/itinerary";
 
 // 일정 편집. items 배열 전체를 보내면 순서 변경, 추가, 삭제가 한 번에 저장됨
@@ -42,20 +41,17 @@ export const PUT = api<{ tripId: string; itineraryId: string }>(
           kind: oneOf("place", "stay", "etc"),
           place_id: nullable(uuid),
           accommodation_id: nullable(uuid),
-          title: str(100),
-          start_time: nullable(time),
-          duration_minutes: nullable(int(0, 1440)),
-          travel_mode: nullable(oneOf("car", "transit", "walk")),
-          travel_minutes: nullable(int(0, 1440)),
-          memo: nullable(str(500)),
-          visit_status: oneOf("planned", "visiting", "visited"),
+          ...itemFields,
         },
         ["day", "title"],
       );
       if (item.place_id && item.accommodation_id) {
         throw badRequest("한 항목에는 장소나 숙소 중 하나만 넣을 수 있어요");
       }
-      const kind = item.accommodation_id ? "stay" : item.place_id ? "place" : (item.kind ?? "etc");
+      const kind = item.accommodation_id ? "stay" : item.place_id ? "place" : "etc";
+      if (item.kind && item.kind !== kind) {
+        throw badRequest("place에는 place_id가, stay에는 accommodation_id가 필요해요");
+      }
       const position = (positions.get(item.day) ?? 0) + 1;
       positions.set(item.day, position);
       return { ...item, kind, position };

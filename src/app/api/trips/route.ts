@@ -11,6 +11,8 @@ type TripRow = {
   headcount: number;
   created_at: string;
   trip_members: { count: number }[];
+  trip_steps: { step: number; status: string }[];
+  destination: { id: string; name: string } | null;
 };
 
 // 내 여행 목록. ?filter=all, upcoming(예정), ongoing(진행 중), past(지난)
@@ -24,17 +26,18 @@ export const GET = api(async (request) => {
     await supabase
       .from("trip_members")
       .select(
-        "role, trip:trips!inner(id, title, start_date, end_date, headcount, created_at, trip_members(count))",
+        "role, trip:trips!inner(id, title, start_date, end_date, headcount, created_at, trip_members(count), trip_steps(step, status), destination:destinations!trips_id_destination_id_fkey(id, name))",
       )
       .eq("user_id", userId),
   ) as unknown as { role: string; trip: TripRow }[];
 
   const today = todayInKorea();
   const trips = rows
-    .map(({ role, trip: { trip_members, ...trip } }) => ({
+    .map(({ role, trip: { trip_members, trip_steps, ...trip } }) => ({
       ...trip,
-      role,
+      my_role: role,
       member_count: trip_members[0]?.count ?? 0,
+      steps: trip_steps.toSorted((a, b) => a.step - b.step),
       period: trip.start_date > today ? "upcoming" : trip.end_date < today ? "past" : "ongoing",
     }))
     .filter((trip) => filter === "all" || trip.period === filter)
@@ -59,5 +62,8 @@ export const POST = api(async (request) => {
       p_headcount: input.headcount,
     }),
   );
-  return ok({ id }, 201);
+  const { invite_code } = unwrap(
+    await supabase.from("trips").select("invite_code").eq("id", id).single(),
+  );
+  return ok({ id, invite_code }, 201);
 });

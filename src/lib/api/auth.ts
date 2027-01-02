@@ -1,6 +1,6 @@
 import { hasSupabaseEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
-import { ApiError, notFound, unwrap } from "./http";
+import { ApiError, unwrap } from "./http";
 import { isUuid } from "./validate";
 
 export type Role = "owner" | "editor" | "viewer";
@@ -19,14 +19,16 @@ export async function requireUser() {
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims.sub;
   if (!userId) throw new ApiError(401, "UNAUTHENTICATED", "로그인이 필요해요");
-  return { supabase, userId };
+  return { supabase, userId, email: data?.claims.email ?? null };
 }
+
+const notMember = () => new ApiError(403, "FORBIDDEN", "이 여행의 구성원만 볼 수 있어요");
 
 // 이 여행의 구성원만 통과. 구성원이 아니면 여행이 있는지도 알려주지 않음
 // view: 모두 / edit: 여행장, 함께 편집 / own: 여행장
 export async function requireTrip(tripId: string, level: Level = "view") {
   const { supabase, userId } = await requireUser();
-  if (!isUuid(tripId)) throw notFound("여행을 찾을 수 없어요", "TRIP_NOT_FOUND");
+  if (!isUuid(tripId)) throw notMember();
   const member = unwrap(
     await supabase
       .from("trip_members")
@@ -35,7 +37,7 @@ export async function requireTrip(tripId: string, level: Level = "view") {
       .eq("user_id", userId)
       .maybeSingle(),
   );
-  if (!member) throw notFound("여행을 찾을 수 없어요", "TRIP_NOT_FOUND");
+  if (!member) throw notMember();
   const role = member.role as Role;
   if ((level === "edit" && role === "viewer") || (level === "own" && role !== "owner")) {
     throw new ApiError(403, "FORBIDDEN", "권한이 없어요");

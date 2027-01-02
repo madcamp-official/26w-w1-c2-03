@@ -13,7 +13,7 @@ export class ApiError extends Error {
   }
 }
 
-export const badRequest = (message: string, code = "INVALID_INPUT") =>
+export const badRequest = (message: string, code = "VALIDATION_ERROR") =>
   new ApiError(400, code, message);
 export const notFound = (message = "찾을 수 없어요", code = "NOT_FOUND") =>
   new ApiError(404, code, message);
@@ -21,6 +21,12 @@ export const notFound = (message = "찾을 수 없어요", code = "NOT_FOUND") =
 export function ok(data: unknown, status = 200) {
   return Response.json({ data }, { status, headers: { "Cache-Control": "private, no-store" } });
 }
+
+// 삭제처럼 돌려줄 내용이 없는 성공 (204)
+export const noContent = () =>
+  new Response(null, { status: 204, headers: { "Cache-Control": "private, no-store" } });
+
+export const conflict = (message: string) => new ApiError(409, "CONFLICT", message);
 
 type Handler<P> = (request: Request, params: P) => Promise<Response>;
 
@@ -55,19 +61,19 @@ const RAISED: Record<string, [number, string]> = {
   TRIP_FULL: [409, "정원이 찼어요"],
   FORBIDDEN: [403, "권한이 없어요"],
   INVALID_ROLE: [400, "바꿀 수 없는 권한이에요"],
-  MEMBER_NOT_FOUND: [404, "구성원을 찾을 수 없어요"],
   ITINERARY_NOT_FOUND: [404, "일정을 찾을 수 없어요"],
 };
 
 // Supabase가 돌려준 오류를 API 오류로 바꿈
 export function dbError(error: DbError): ApiError {
+  if (error.message === "MEMBER_NOT_FOUND") return notFound("구성원을 찾을 수 없어요");
   const raised = RAISED[error.message];
   if (raised) return new ApiError(raised[0], error.message, raised[1]);
   switch (error.code) {
     case "23505":
-      return new ApiError(409, "DUPLICATE", "이미 등록되어 있어요");
+      return conflict("이미 등록되어 있어요");
     case "23503":
-      return badRequest("이 여행에 없는 항목이에요", "INVALID_REFERENCE");
+      return badRequest("이 여행에 없는 항목이에요");
     case "23502":
     case "23514":
     case "22P02":
@@ -79,7 +85,7 @@ export function dbError(error: DbError): ApiError {
       return new ApiError(403, "FORBIDDEN", "권한이 없어요");
   }
   console.error("DB 오류", error.code, error.message);
-  return new ApiError(500, "DB_ERROR", "저장소에서 오류가 났어요");
+  return new ApiError(500, "INTERNAL_ERROR", "저장소에서 오류가 났어요");
 }
 
 // Supabase 결과에서 오류를 확인하고 값만 꺼냄

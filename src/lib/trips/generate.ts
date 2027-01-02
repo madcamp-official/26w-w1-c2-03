@@ -59,7 +59,7 @@ const INSTRUCTIONS = [
   "picked_by가 큰 장소(여러 명이 고른 곳)를 먼저 넣습니다. 같은 장소는 한 일정에 한 번만 넣습니다.",
   "day는 1부터 days까지이며 모든 날을 채웁니다. 가까운 곳끼리 묶고, 이동 시간을 생각해 시간이 겹치지 않게 합니다. 첫날은 도착, 마지막 날은 돌아가는 시간을 남깁니다.",
   "start_time은 24시간제 '09:30' 모양입니다. memo에는 짧은 도움말을 적고 없으면 빈 글자로 둡니다. 영업시간이나 가격을 아는 척하지 않습니다.",
-  "비용은 모두 1인 기준 전체 여행의 예상 금액(원)입니다. 구성원들의 budget 안에 들도록 합니다.",
+  "비용은 모두 headcount명 전체가 여행 내내 쓰는 예상 금액의 합계(원)입니다. 구성원의 budget은 한 사람의 예산이므로, 합계를 headcount로 나눈 값이 그 안에 들도록 합니다.",
 ].join("\n");
 
 const amount = (value: unknown) =>
@@ -143,7 +143,7 @@ export async function generateItineraries(supabase: Supabase, tripId: string): P
   });
 
   // 숙소 총액을 알면 AI의 어림보다 먼저 씀
-  const stayCost = stay?.total_price != null ? Math.round(stay.total_price / trip.headcount) : null;
+  const stayCost = stay?.total_price != null ? (stay.total_price as number) : null;
 
   const saved = plans.map((plan, planIndex) => {
     const items = [];

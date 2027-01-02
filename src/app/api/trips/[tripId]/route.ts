@@ -1,18 +1,19 @@
 import { requireTrip } from "@/lib/api/auth";
-import { api, badRequest, ok, unwrap } from "@/lib/api/http";
+import { api, badRequest, noContent, ok, unwrap } from "@/lib/api/http";
 import {
   date, datetime, int, lat, lng, nullable, oneOf, pickChanges, readBody, str, uuid,
 } from "@/lib/api/validate";
+import { listMembers } from "@/lib/trips/members";
 
 type Params = { tripId: string };
 
 // 여행 개요: 여행 정보, 확정된 여행지와 숙소, 6단계 상태
 export const GET = api<Params>(async (_request, { tripId }) => {
-  const { supabase, role } = await requireTrip(tripId);
+  const { supabase, userId, role } = await requireTrip(tripId);
   const trip = unwrap(await supabase.from("trips").select("*").eq("id", tripId).single());
   const [steps, members, destination, accommodation] = await Promise.all([
     supabase.from("trip_steps").select("step, status").eq("trip_id", tripId).order("step"),
-    supabase.from("trip_members").select("user_id").eq("trip_id", tripId),
+    listMembers(supabase, tripId, userId),
     trip.destination_id
       ? supabase.from("destinations").select("*").eq("id", trip.destination_id).maybeSingle()
       : { data: null, error: null },
@@ -22,8 +23,9 @@ export const GET = api<Params>(async (_request, { tripId }) => {
   ]);
   return ok({
     ...trip,
-    role,
-    member_count: unwrap(members).length,
+    my_role: role,
+    member_count: members.length,
+    members,
     destination: unwrap(destination),
     accommodation: unwrap(accommodation),
     steps: unwrap(steps),
@@ -71,5 +73,5 @@ export const PATCH = api<Params>(async (request, { tripId }) => {
 export const DELETE = api<Params>(async (_request, { tripId }) => {
   const { supabase } = await requireTrip(tripId, "own");
   unwrap(await supabase.from("trips").delete().eq("id", tripId));
-  return ok({ id: tripId });
+  return noContent();
 });

@@ -12,17 +12,17 @@ export const externalError = (service: string, detail: string) => {
 };
 
 export const quotaError = (service: string) =>
-  new ApiError(429, "EXTERNAL_API_LIMIT", `${service}의 호출 한도를 넘었어요. 나중에 다시 시도해 주세요`);
+  new ApiError(429, "RATE_LIMITED", `${service}의 호출 한도를 넘었어요. 나중에 다시 시도해 주세요`);
 
 export const keyRejected = (service: string, name: string) => {
   console.error(`[${service}] 키가 거절됨. .env.local의 ${name}와 활용신청 상태를 확인하세요`);
-  return new ApiError(502, "EXTERNAL_API_KEY_REJECTED", `${service}가 키를 받아주지 않았어요`);
+  return new ApiError(502, "EXTERNAL_API_ERROR", `${service}가 키를 받아주지 않았어요`);
 };
 
 export function requireKey(service: string, name: string) {
   const value = process.env[name]?.trim();
   if (!value) {
-    throw new ApiError(502, "EXTERNAL_API_KEY_MISSING", `${service} 키(${name})가 아직 없어요`);
+    throw new ApiError(502, "EXTERNAL_API_ERROR", `${service} 키(${name})가 아직 없어요`);
   }
   return value;
 }

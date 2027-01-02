@@ -1,5 +1,6 @@
 import { requireTrip } from "@/lib/api/auth";
 import { api, ApiError, badRequest, ok, unwrap } from "@/lib/api/http";
+import { limitCalls } from "@/lib/api/limit";
 import { nullable, oneOf, pick, readBody, uuid } from "@/lib/api/validate";
 import { getCarRoute } from "@/lib/external/naver";
 import { getTimetables } from "@/lib/external/tago";
@@ -63,7 +64,8 @@ async function byTransit(from: Location, to: Location, date: string, arriveBy: s
 // 구성원마다 이동시간과 교통비 계산
 // mode: car 또는 transit, destination_id: 여행지 후보 (없으면 집합 장소까지)
 export const POST = api<{ tripId: string }>(async (request, { tripId }) => {
-  const { supabase } = await requireTrip(tripId, "edit");
+  const { supabase, userId } = await requireTrip(tripId);
+  limitCalls(`lookup:${userId}`, 30, 10);
   const { mode, destination_id } = pick(
     await readBody(request),
     { mode: oneOf("car", "transit"), destination_id: nullable(uuid) },
@@ -87,7 +89,7 @@ export const POST = api<{ tripId: string }>(async (request, { tripId }) => {
         .eq("id", destination_id)
         .maybeSingle(),
     );
-    if (!destination) throw badRequest("이 여행에 없는 여행지예요", "INVALID_REFERENCE");
+    if (!destination) throw badRequest("이 여행에 없는 여행지예요");
     target = destination;
   } else {
     if (!trip.meeting_place) throw badRequest("먼저 집합 장소를 정해 주세요", "MEETING_PLACE_REQUIRED");
@@ -140,39 +142,17 @@ export const POST = api<{ tripId: string }>(async (request, { tripId }) => {
   const external = failures.find((error) => error.status >= 429);
   if (external && results.every((result) => !result.route)) throw external;
 
-  const rows = results.flatMap(({ user_id, route }) =>
-    route
-      ? [
-          {
-            trip_id: tripId,
-            user_id,
-            destination_id: destination_id ?? null,
-            mode,
-            duration_minutes: route.duration_minutes,
-            cost: route.cost,
-            steps: route.steps,
-            updated_at: new Date().toISOString(),
-          },
-        ]
-      : [],
-  );
-  if (rows.length > 0) {
-    unwrap(
-      await supabase
-        .from("member_routes")
-        .upsert(rows, { onConflict: "trip_id,user_id,destination_id,mode" }),
-    );
-  }
+  // 결과는 약관을 확인하기 전까지 DB에 저장하지 않음
   return ok({
     mode,
     destination_id: destination_id ?? null,
     date: mode === "transit" ? date : null,
-    members: results.map(({ route, error, ...member }) => ({
-      ...member,
-      duration_minutes: route?.duration_minutes ?? null,
-      cost: route?.cost ?? null,
-      ...route?.detail,
-      error,
-    })),
+    routes: results.flatMap(({ user_id, name, from, to: toName, route }) => {
+      if (!route) return [];
+      const { detail, ...summary } = route;
+      return [{ user_id, name, from, to: toName, mode, ...summary, ...detail }];
+    }),
+    // 출발지가 없거나 길을 찾지 못해 빠진 구성원과 그 이유
+    excluded: results.flatMap(({ error, user_id, name }) => (error ? [{ user_id, name, reason: error }] : [])),
   });
 });

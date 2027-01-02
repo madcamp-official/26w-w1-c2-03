@@ -137,8 +137,10 @@ export function pick<S extends Shape, R extends keyof S = never>(
   return result as Partial<Values<S>> & Pick<Values<S>, R>;
 }
 
-// 수정(PATCH)용: 바꿀 값이 하나는 있어야 함
+// 수정(PATCH)용: 바꿀 값이 하나는 있어야 하고, 고칠 수 없는 칸을 보내면 거절함
 export function pickChanges<S extends Shape>(body: Json, shape: S) {
+  const unknown = Object.keys(body).filter((name) => !(name in shape));
+  if (unknown.length > 0) throw badRequest(`고칠 수 없는 값이에요: ${unknown.join(", ").slice(0, 100)}`);
   const changes = pick(body, shape);
   if (Object.keys(changes).length === 0) throw badRequest("바꿀 값이 없어요");
   return changes;

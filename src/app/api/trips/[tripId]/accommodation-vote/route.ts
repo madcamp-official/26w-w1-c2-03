@@ -1,5 +1,5 @@
 import { requireTrip } from "@/lib/api/auth";
-import { api, ok, unwrap } from "@/lib/api/http";
+import { api, noContent, ok, unwrap } from "@/lib/api/http";
 import { pick, readBody, uuid } from "@/lib/api/validate";
 
 type Params = { tripId: string };
@@ -22,5 +22,5 @@ export const DELETE = api<Params>(async (_request, { tripId }) => {
   unwrap(
     await supabase.from("accommodation_votes").delete().eq("trip_id", tripId).eq("user_id", userId),
   );
-  return ok({ accommodation_id: null });
+  return noContent();
 });

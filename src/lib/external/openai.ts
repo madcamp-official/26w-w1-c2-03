@@ -41,7 +41,7 @@ export async function askAI<T>(options: {
   if (status === 429) {
     // 한도를 넘은 것과 충전 금액이 없는 것이 같은 429로 옴
     if (!text.includes("insufficient_quota")) throw quotaError(SERVICE);
-    throw new ApiError(429, "EXTERNAL_API_LIMIT", "OpenAI 계정에 쓸 수 있는 금액이 없어요. 충전이 필요해요");
+    throw new ApiError(429, "RATE_LIMITED", "OpenAI 계정에 쓸 수 있는 금액이 없어요. 충전이 필요해요");
   }
 
   let response;

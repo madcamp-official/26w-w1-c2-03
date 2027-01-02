@@ -41,7 +41,7 @@ export function LoginStatus() {
   useEffect(() => {
     fetch("/api/me")
       .then((response) => response.json())
-      .then((answer: { data?: { name: string } }) => setName(answer.data?.name ?? null))
+      .then((answer: { data?: { profile: { name: string } } }) => setName(answer.data?.profile.name ?? null))
       .catch(() => setName(null));
   }, []);
 

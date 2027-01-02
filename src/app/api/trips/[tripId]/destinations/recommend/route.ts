@@ -1,5 +1,6 @@
 import { requireTrip } from "@/lib/api/auth";
 import { api, ok, unwrap } from "@/lib/api/http";
+import { limitCalls } from "@/lib/api/limit";
 import { tripDays } from "@/lib/date";
 import { askAI, objectSchema } from "@/lib/external/openai";
 import { findRegion } from "@/lib/geo/regions";
@@ -10,7 +11,8 @@ type Suggestion = { name: string; description: string };
 
 // AI 여행지 추천. 저장하지 않고 보여주기만 하며, 고르면 POST /destinations로 추가함
 export const POST = api<{ tripId: string }>(async (_request, { tripId }) => {
-  const { supabase } = await requireTrip(tripId, "edit");
+  const { supabase, userId } = await requireTrip(tripId, "edit");
+  limitCalls(`ai:${userId}`, 5, 10); // AI는 호출마다 돈이 들어서 10분에 5번까지
   const [tripResult, membersResult, candidatesResult] = await Promise.all([
     supabase.from("trips").select("start_date, end_date, headcount, transport_mode").eq("id", tripId).single(),
     supabase.from("trip_members").select("departure_place, preferred_mode, preferences, budget").eq("trip_id", tripId),
@@ -48,8 +50,8 @@ export const POST = api<{ tripId: string }>(async (_request, { tripId }) => {
   });
 
   const seen = new Set(existing);
-  return ok(
-    suggestions.flatMap(({ name, description }) => {
+  return ok({
+    items: suggestions.flatMap(({ name, description }) => {
       const region = findRegion(name);
       // 지도에서 찾을 수 없는 이름이나 이미 있는 후보는 뺌
       if (!region || seen.has(region.name)) return [];
@@ -64,5 +66,5 @@ export const POST = api<{ tripId: string }>(async (_request, { tripId }) => {
         },
       ];
     }),
-  );
+  });
 });
