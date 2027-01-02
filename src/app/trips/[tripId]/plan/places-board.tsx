@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import Script from "next/script";
 import { Badge, buttonClass, Card, Chip, Empty, ErrorText, inputClass, labelClass, Photo, SectionTitle } from "@/components/ui";
 import { callApi } from "@/lib/call-api";
 import { formatWon, mapLink } from "@/lib/format";
 import { CATEGORY, type Category, type Place } from "@/lib/trips/types";
+import { getPlaceTrustBadges } from "@/lib/trips/place-badges";
 import { useAction } from "@/lib/use-action";
 import { spotBody, useSpots, type Spot } from "@/lib/use-spots";
 
@@ -83,6 +85,7 @@ export function PlacesBoard({
               {saved.map((place) => (
                 <li key={place.id} className="flex flex-col gap-3 rounded-xl border border-line p-4">
                   <SpotInfo spot={place} />
+                  <PlaceSocialLinks tripId={tripId} placeId={place.id} canEdit={canEdit} />
                   {place.description && <p className="text-sm break-words text-sub">{place.description}</p>}
                   {place.cost_per_person !== null && (
                     <p className="text-sm font-medium">1인 {formatWon(place.cost_per_person)}</p>
@@ -166,6 +169,7 @@ export function SpotInfo({ spot }: { spot: Pick<Spot, "name" | "address" | "phon
       <Photo src={spot.image_url} name={spot.name} className="size-20" />
       <div className="min-w-0">
         <h3 className="font-bold break-words">{spot.name}</h3>
+        <PlaceTrustBadges name={spot.name} address={spot.address} />
         {spot.address && <p className="mt-0.5 text-[13px] break-words text-sub">{spot.address}</p>}
         <a
           href={mapLink(spot.name)}
@@ -177,6 +181,265 @@ export function SpotInfo({ spot }: { spot: Pick<Spot, "name" | "address" | "phon
         </a>
       </div>
     </div>
+  );
+}
+
+function processInstagramEmbeds() {
+  if (typeof window !== "undefined") window.instgrm?.Embeds?.process();
+}
+
+declare global {
+  interface Window {
+    instgrm?: { Embeds?: { process: () => void } };
+  }
+}
+
+function InstagramPreview({ endpoint, url }: { endpoint: string; url: string }) {
+  const [open, setOpen] = useState(false);
+  const [state, setState] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (open && state === "ready") processInstagramEmbeds();
+  }, [open, state]);
+
+  async function toggle() {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    setOpen(true);
+    if (state !== "idle") return;
+
+    setState("loading");
+    setError("");
+    try {
+      await callApi<{ url: string; available: boolean }>("GET", endpoint);
+      setState("ready");
+    } catch (reason) {
+      setError((reason as Error).message);
+      setState("error");
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <button
+        type="button"
+        onClick={() => void toggle()}
+        className="self-start text-xs font-medium text-accent underline"
+        aria-expanded={open}
+      >
+        {open ? "미리보기 접기" : "게시물 미리보기"}
+      </button>
+      {open && state === "loading" && (
+        <p className="text-xs text-sub">공개 게시물인지 확인하고 있어요...</p>
+      )}
+      {open && state === "error" && (
+        <p className="text-xs leading-relaxed text-sub">
+          {error || "미리보기를 불러오지 못했어요."} 게시물 링크로 직접 확인할 수 있어요.
+        </p>
+      )}
+      {open && state === "ready" && (
+        <>
+          <Script
+            src="https://www.instagram.com/embed.js"
+            strategy="lazyOnload"
+            onReady={processInstagramEmbeds}
+          />
+          <div className="overflow-hidden rounded-lg bg-white">
+            <blockquote
+              className="instagram-media"
+              data-instgrm-permalink={url}
+              data-instgrm-version="14"
+              style={{
+                background: "#fff",
+                border: 0,
+                borderRadius: "3px",
+                boxShadow: "none",
+                margin: "0 auto",
+                maxWidth: "540px",
+                minWidth: 0,
+                padding: 0,
+                width: "100%",
+              }}
+            >
+              <a href={url} target="_blank" rel="noreferrer">
+                Instagram에서 게시물 보기
+              </a>
+            </blockquote>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function PlaceTrustBadges({ name, address }: { name: string; address: string | null }) {
+  const badges = getPlaceTrustBadges({ name, address });
+  if (badges.length === 0) return null;
+
+  return (
+    <div className="mt-1 flex flex-wrap gap-1.5" aria-label="장소 신뢰 배지">
+      {badges.map((badge) => (
+        <a
+          key={badge.id}
+          href={badge.sourceUrl}
+          target="_blank"
+          rel="noreferrer"
+          title={`${badge.issuer} · ${badge.detail}`}
+          className="inline-flex items-center rounded-full border border-accent/20 bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent transition-colors hover:border-accent/40"
+        >
+          {badge.label}
+          <span aria-hidden className="ml-1">↗</span>
+        </a>
+      ))}
+    </div>
+  );
+}
+
+type SocialLink = {
+  id: string;
+  url: string;
+  added_by: string | null;
+  created_at: string;
+  profile: { name: string } | null;
+};
+
+function PlaceSocialLinks({
+  tripId,
+  placeId,
+  canEdit,
+}: {
+  tripId: string;
+  placeId: string;
+  canEdit: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [links, setLinks] = useState<SocialLink[] | null>(null);
+  const [url, setUrl] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const endpoint = `/api/trips/${tripId}/places/${placeId}/social-links`;
+
+  async function toggle() {
+    const next = !open;
+    setOpen(next);
+    if (!next || links !== null) return;
+    setLoading(true);
+    setError("");
+    try {
+      setLinks(await callApi<SocialLink[]>("GET", endpoint));
+    } catch (reason) {
+      setError((reason as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function add(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!url.trim()) return;
+    setBusy(true);
+    setError("");
+    try {
+      const link = await callApi<SocialLink>("POST", endpoint, { url });
+      setLinks((before) => [link, ...(before ?? [])]);
+      setUrl("");
+    } catch (reason) {
+      setError((reason as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(linkId: string) {
+    if (!window.confirm("이 인스타그램 링크를 삭제할까요?")) return;
+    setBusy(true);
+    setError("");
+    try {
+      await callApi("DELETE", `${endpoint}/${linkId}`);
+      setLinks((before) => (before ?? []).filter((link) => link.id !== linkId));
+    } catch (reason) {
+      setError((reason as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="rounded-lg bg-soft p-3">
+      <button
+        type="button"
+        onClick={() => void toggle()}
+        aria-expanded={open}
+        className="flex min-h-8 w-full items-center justify-between gap-2 text-left text-sm font-semibold"
+      >
+        <span>인스타 게시물 공유</span>
+        <span className="text-sub">{open ? "접기" : links === null ? "열기 +" : `${links.length}개 보기 +`}</span>
+      </button>
+      {open && (
+        <div className="mt-3 flex flex-col gap-3">
+          {loading && <p className="text-xs text-sub">공유 게시물을 불러오는 중...</p>}
+          {links?.length === 0 && !loading && <p className="text-xs text-sub">아직 공유된 게시물이 없어요.</p>}
+          {links?.map((link) => (
+            <div key={link.id} className="flex flex-col gap-2 rounded-lg bg-white p-2.5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <a
+                    href={link.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-sm font-medium text-accent underline"
+                  >
+                    Instagram 게시물 보기 ↗
+                  </a>
+                  <p className="mt-0.5 text-xs text-sub">
+                    {link.profile?.name ?? "여행자"} · {new Date(link.created_at).toLocaleDateString("ko-KR")}
+                  </p>
+                </div>
+                {canEdit && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void remove(link.id)}
+                    className="shrink-0 text-xs text-sub underline disabled:opacity-50"
+                  >
+                    삭제
+                  </button>
+                )}
+              </div>
+              <InstagramPreview
+                endpoint={`${endpoint}/${link.id}/embed`}
+                url={link.url}
+              />
+            </div>
+          ))}
+          {canEdit && (
+            <form onSubmit={add} className="flex flex-col gap-2">
+              <label className={labelClass}>
+                인스타그램 게시물 또는 릴스 URL
+                <input
+                  type="url"
+                  value={url}
+                  onChange={(event) => setUrl(event.target.value)}
+                  placeholder="https://www.instagram.com/reel/..."
+                  className={inputClass}
+                />
+              </label>
+              <button type="submit" disabled={busy || !url.trim()} className={buttonClass("outline")}>
+                {busy ? "저장 중..." : "게시물 링크 공유"}
+              </button>
+            </form>
+          )}
+          <ErrorText>{error}</ErrorText>
+          <p className="text-[11px] leading-relaxed text-sub">
+            게시물 링크만 저장합니다. 비공개이거나 삭제된 게시물은 일행도 볼 수 없을 수 있어요.
+          </p>
+        </div>
+      )}
+    </section>
   );
 }
 
