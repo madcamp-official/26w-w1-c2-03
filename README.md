@@ -240,7 +240,7 @@ create table trip_members (
 | PUT | `.../accommodation-vote` | 숙소 투표 | 숙소 id | 투표 결과 | O |
 | POST | `.../itineraries/generate` | AI 일정 생성 | 없음 | A/B/C 일정 | O |
 | PUT | `.../itineraries/:itineraryId/items` | 일정 편집 | 방문 순서 | 방문 순서 | O |
-| POST | `.../routes/calculate` | 이동시간, 교통비 계산 | 목적지 | 구성원별 경로 | O |
+| POST | `.../routes/calculate` | 이동시간, 교통비 계산 (자동차 / 기차·버스 시간표) | 이동수단, 목적지 | 구성원별 경로 | O |
 | GET | `.../reservations` | 예약 필요 항목 | 없음 | 장소, 숙소, 예약 상태 | O |
 
 ---
@@ -254,7 +254,7 @@ create table trip_members (
 
 ```bash
 # 환경 설정
-cp .env.example .env.local   # Supabase 주소와 공개 키 입력
+cp .env.example .env.local   # Supabase 주소와 공개 키, 외부 API 키 입력
 
 # 의존성 설치
 npm install
@@ -262,6 +262,8 @@ npm install
 # 실행
 npm run dev
 ```
+
+실행한 뒤 `http://localhost:3000/api-check`에서 로그인과 외부 API 키가 되는지 확인할 수 있습니다. (개발용 화면)
 
 ### 기술 스택
 
@@ -274,7 +276,9 @@ npm run dev
 | Database | Supabase (PostgreSQL) |
 | Auth / Storage | Supabase Auth (Kakao, Google 로그인), Supabase Storage |
 | AI | OpenAI API (`gpt-6-luna`) |
-| Map | Naver Maps API |
+| Map | Naver Maps API (지도, 자동차 길찾기) |
+| 관광 정보 | 한국관광공사 국문 관광정보 서비스 |
+| 대중교통 | 국토교통부 TAGO (기차, 고속버스, 시외버스 시간표) |
 | Deployment | Vercel |
 | 기타 | GitHub, npm |
 

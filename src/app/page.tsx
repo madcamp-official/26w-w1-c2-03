@@ -8,6 +8,9 @@ export default function Home() {
       <Link href="/db-check" className="mt-6 inline-block underline">
         DB 연결 확인하기
       </Link>
+      <Link href="/login" className="mt-3 block underline">
+        로그인
+      </Link>
     </main>
   );
 }
