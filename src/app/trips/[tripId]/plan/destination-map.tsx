@@ -218,15 +218,15 @@ function Shape({
     >
       <path
         d={region.d}
-        className={`stroke-white transition-[fill] duration-200 group-focus-visible/region:stroke-[5] ${
+        className={`transition-[fill] duration-200 group-focus-visible/region:stroke-[5] ${
           on
-            ? "fill-white/80 stroke-[3.5]"
+            ? "fill-white/80 stroke-white stroke-[3.5]"
             : votes !== undefined
-              ? "fill-accent stroke-1"
+              ? "fill-accent stroke-white stroke-1"
               : region.major
-                ? "fill-white/40 stroke-[0.8] group-hover/region:fill-white/65"
+                ? "fill-white/40 stroke-white stroke-[0.8] group-hover/region:fill-white/65"
                 : open
-                  ? "fill-white/10 stroke-[0.8] group-hover/region:fill-white/55"
+                  ? "fill-white/10 stroke-white stroke-[0.8] group-hover/region:fill-white/55"
                   : "fill-transparent stroke-transparent"
         }`}
       />
