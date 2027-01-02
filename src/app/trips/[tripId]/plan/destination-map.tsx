@@ -12,11 +12,11 @@ export type MapRegion = {
   x: number;
   y: number;
   box: number[]; // 사진을 채울 네모: x, y, 너비, 높이
+  major: boolean; // 인기 여행지나 후보
+  province: number; // 속한 시·도 (land의 순서)
 };
 
 const VIEW = { x: -60, y: 12, width: 930, height: 964 };
-// 후보가 아니어도 이름을 보여줄 곳. 모두 쓰면 글자가 겹침
-const NAMED = ["서울", "춘천", "속초", "강릉", "태안", "단양", "안동", "전주", "경주", "부산", "여수", "제주"];
 // 울릉도와 독도는 오른쪽 아래 상자에 크게 그림
 const ISLAND = "translate(-950 300) scale(2)";
 
@@ -26,6 +26,7 @@ export function DestinationMap({
   votes,
   active,
   onActive,
+  onClear,
   children,
 }: {
   land: string[];
@@ -33,13 +34,24 @@ export function DestinationMap({
   votes: Record<string, number>; // 후보의 이름과 표 수
   active: string | null;
   onActive: (name: string) => void;
+  onClear: () => void; // 마우스가 지도를 벗어남
   children?: ReactNode; // 고른 지역의 사진 카드
 }) {
   const [pinned, setPinned] = useState(false); // 누른 지역은 마우스를 옮겨도 그대로 둠
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      clearTimeout(leaving.current);
+    },
+    [],
+  );
   const stopWaiting = () => clearTimeout(timer.current);
   const shown = regions.find((region) => region.name === active);
+  // 시·군 선은 마우스가 있는 시·도에만 그림. 마우스가 없으면(터치 화면 등) 고른 지역의 시·도
+  const [near, setNear] = useState<number | null>(null);
+  const opened = near ?? shown?.province;
 
   // 사진 카드의 버튼을 누르러 가는 길에 다른 지역을 스쳐도 바뀌지 않게 잠깐 기다림
   function hover(name: string) {
@@ -57,6 +69,8 @@ export function DestinationMap({
       key={region.name}
       region={region}
       on={region.name === active}
+      open={region.province === opened}
+      onNear={() => setNear(region.province)}
       votes={votes[region.name]}
       onHover={hover}
       onLeave={stopWaiting}
@@ -67,11 +81,25 @@ export function DestinationMap({
 
   const main = regions.filter((region) => region.name !== "울릉");
   const ulleung = regions.find((region) => region.name === "울릉");
-  const labels = main.filter(({ name }) => name === active || name in votes || NAMED.includes(name));
+  // 이름은 후보와 고른 지역에만. 일부 지역만 미리 적어 두면 들쭉날쭉해 보임
+  const labels = main.filter(({ name }) => name === active || name in votes);
   const placeLeft = shown ? shown.x < 400 && shown.name !== "울릉" : false;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div
+      className="flex flex-col gap-4"
+      onPointerEnter={() => clearTimeout(leaving.current)}
+      // 지도와 사진 카드를 모두 벗어나면 지도만 남김. 터치는 제외하고, 카드로 가는 길의 틈은 잠깐 기다림
+      onPointerLeave={(event) => {
+        if (event.pointerType !== "mouse") return;
+        stopWaiting();
+        leaving.current = setTimeout(() => {
+          setPinned(false);
+          setNear(null);
+          onClear();
+        }, 300);
+      }}
+    >
       <div
         className="relative mx-auto aspect-[930/964] w-full max-w-[520px] lg:max-w-[760px]"
         onMouseEnter={() => setPinned(false)}
@@ -165,6 +193,8 @@ export function DestinationMap({
 function Shape({
   region,
   on,
+  open,
+  onNear,
   votes,
   onHover,
   onLeave,
@@ -173,6 +203,8 @@ function Shape({
 }: {
   region: MapRegion;
   on: boolean;
+  open: boolean; // 시·군 선을 보여줄지
+  onNear: () => void;
   votes?: number; // 후보일 때만 있음
   onHover: (name: string) => void;
   onLeave: () => void;
@@ -186,9 +218,16 @@ function Shape({
       tabIndex={0}
       aria-pressed={on}
       aria-label={votes === undefined ? name : `${name}, 후보, ${votes}표`}
-      onMouseEnter={() => onHover(name)}
+      onMouseEnter={() => {
+        onNear();
+        onHover(name);
+      }}
       onMouseLeave={onLeave}
-      onFocus={(event) => event.currentTarget.matches(":focus-visible") && onLook(name)}
+      onFocus={(event) => {
+        if (!event.currentTarget.matches(":focus-visible")) return;
+        onNear();
+        onLook(name);
+      }}
       onClick={() => onPick(name)}
       onKeyDown={(event) => {
         if (event.key !== "Enter" && event.key !== " ") return;
@@ -199,16 +238,21 @@ function Shape({
     >
       <path
         d={region.d}
-        className={`stroke-white transition-[fill] duration-200 group-focus-visible/region:stroke-[5] ${
+        className={`transition-[fill] duration-200 group-focus-visible/region:stroke-[5] ${
           on
-            ? "fill-white/80 stroke-[3.5]"
+            ? "fill-white/80 stroke-white stroke-[3.5]"
             : votes !== undefined
-              ? "fill-accent stroke-1"
-              : "fill-white/40 stroke-[0.8] group-hover/region:fill-white/65"
+              ? "fill-accent stroke-white stroke-1"
+              : region.major
+                ? "fill-white/40 stroke-white stroke-[0.8] group-hover/region:fill-white/65"
+                : open
+                  ? "fill-white/10 stroke-white stroke-[0.8] group-hover/region:fill-white/55"
+                  : "fill-transparent stroke-transparent"
         }`}
       />
       {/* 작은 지역도 누르기 쉽게 보이지 않는 동그라미를 둠 */}
-      <circle cx={region.x} cy={region.y} r="17" fill="transparent" />
+      {/* 모든 지역에 두면 이웃 지역을 가려서 인기 여행지에만 둠 */}
+      {region.major && <circle cx={region.x} cy={region.y} r="17" fill="transparent" />}
     </g>
   );
 }

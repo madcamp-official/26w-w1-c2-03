@@ -50,7 +50,7 @@ export function DestinationBoard({
   const voted = candidates.reduce((sum, candidate) => sum + candidate.voters.length, 0);
 
   const addIdea = ({ name, description, source = undefined }: Idea) =>
-    run(() => callApi("POST", `${api}/destinations`, { name, description, ...(source && { source }) }));
+    run(() => callApi("POST", `${api}/destinations`, { name, ...(description && { description }), ...(source && { source }) }));
 
   async function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -114,6 +114,7 @@ export function DestinationBoard({
           votes={Object.fromEntries(candidates.map(({ name, voters }) => [name, voters.length]))}
           active={active}
           onActive={look}
+          onClear={() => setActive(null)}
         >
           {active && (
             <LandmarkCard

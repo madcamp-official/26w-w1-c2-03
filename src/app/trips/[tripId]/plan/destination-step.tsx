@@ -2,6 +2,7 @@ import type { TripContext } from "@/components/trip-screen";
 import { unwrap } from "@/lib/api/http";
 import koreaMap from "@/lib/geo/korea-map.json";
 import { POPULAR_NAMES, suggestRegions } from "@/lib/geo/popular";
+import { provinceFinder } from "@/lib/geo/province";
 import { distanceKm, findRegion, REGIONS } from "@/lib/geo/regions";
 import type { Destination } from "@/lib/trips/types";
 import { DestinationBoard } from "./destination-board";
@@ -34,11 +35,12 @@ export async function DestinationStep({ supabase, trip, members, canEdit }: Trip
     };
   });
 
-  // 지도에서 고를 수 있는 곳: 인기 여행지와, 직접 추가한 후보 중 지도에 있는 곳
-  const shapes: Record<string, Omit<MapRegion, "name">> = koreaMap.regions;
-  const regions = [...new Set([...POPULAR_NAMES, "서울", "울릉", ...candidates.map(({ name }) => name)])].flatMap(
-    (name) => (shapes[name] ? [{ name, ...shapes[name] }] : []),
-  );
+  // 지도의 모든 시·군을 고를 수 있음. 인기 여행지와 후보는 진하게 표시하고 위에 그림
+  const major = new Set([...POPULAR_NAMES, "서울", "울릉", ...candidates.map(({ name }) => name)]);
+  const provinceAt = provinceFinder(koreaMap.land);
+  const regions = Object.entries(koreaMap.regions as Record<string, Omit<MapRegion, "name" | "major" | "province">>)
+    .map(([name, shape]) => ({ name, major: major.has(name), province: provinceAt(shape.x, shape.y), ...shape }))
+    .sort((a, b) => Number(a.major) - Number(b.major));
 
   return (
     <DestinationBoard
