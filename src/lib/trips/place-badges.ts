@@ -355,15 +355,6 @@ const REGIONAL_LANDMARKS: { region: string; names: string[] }[] = [
   { region: "서귀포", names: ["천지연폭포", "천지연 폭포"] },
 ];
 
-const BLUE_RIBBON_BADGE: PlaceTrustBadge = {
-  id: "blue-ribbon-survey",
-  label: "블루리본 3개",
-  issuer: "블루리본서베이",
-  detail: "해당 연도 가이드에서 리본 3개를 받은 식당. 블루리본의 최고 등급입니다.",
-  sourceUrl: BLUE_RIBBON_SOURCE,
-  priority: 52,
-};
-
 const REGIONAL_LANDMARK_BADGE: PlaceTrustBadge = {
   id: "regional-landmark",
   label: "지역 랜드마크",
