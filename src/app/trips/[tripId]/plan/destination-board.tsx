@@ -8,20 +8,9 @@ import type { RegionIdea } from "@/lib/geo/popular";
 import type { RouteResult } from "@/lib/trips/types";
 import { useAction } from "@/lib/use-action";
 
-type Candidate = {
-  id: string;
-  name: string;
-  description: string | null;
-  voters: { name: string; is_me: boolean }[];
-  average_km: number | null;
-  max_km: number | null;
-};
-type Idea = Pick<RegionIdea, "name" | "description"> & Partial<RegionIdea> & { source?: "ai" };
+import { DestinationList, type DestinationCandidate } from "./destination-list";
 
-const distanceText = ({ average_km, max_km }: { average_km?: number | null; max_km?: number | null }) =>
-  average_km == null || max_km == null
-    ? ""
-    : `출발지에서 평균 ${average_km}km, 가장 먼 사람 ${max_km}km (직선거리)`;
+type Idea = Pick<RegionIdea, "name" | "description"> & Partial<RegionIdea> & { source?: "ai" };
 
 export function DestinationBoard({
   tripId,
@@ -35,7 +24,7 @@ export function DestinationBoard({
   canEdit,
 }: {
   tripId: string;
-  candidates: Candidate[];
+  candidates: DestinationCandidate[];
   selectedId: string | null;
   hasLaterPlans: boolean;
   memberCount: number;
@@ -50,8 +39,6 @@ export function DestinationBoard({
   const [lucky, setLucky] = useState("");
   const selected = candidates.find((candidate) => candidate.id === selectedId);
   const voted = candidates.reduce((sum, candidate) => sum + candidate.voters.length, 0);
-  const most = Math.max(0, ...candidates.map((candidate) => candidate.voters.length));
-  const leaders = candidates.filter((candidate) => most > 0 && candidate.voters.length === most);
 
   const addIdea = ({ name, description, source = undefined }: Idea) =>
     run(() => callApi("POST", `${api}/destinations`, { name, description, ...(source && { source }) }));
@@ -67,7 +54,7 @@ export function DestinationBoard({
     if (ok) setName("");
   }
 
-  function confirmPlace(candidate: Candidate) {
+  function confirmPlace(candidate: DestinationCandidate) {
     const changing = selectedId !== null;
     if (
       changing &&
@@ -90,12 +77,6 @@ export function DestinationBoard({
         <h1 className="text-2xl font-bold sm:text-[28px]">어디로 떠날까요?</h1>
         <p className="mt-2 text-sub">후보를 모아 한 사람이 한 표씩 투표하고, 마지막에 하나로 확정해요.</p>
       </div>
-      {selected && (
-        <div className="rounded-xl bg-accent-soft px-5 py-4">
-          <p className="text-lg font-bold">확정한 여행지: {selected.name}</p>
-          <p className="mt-1 text-sm text-sub">다른 곳으로 바꾸면 뒤 단계는 다시 확인해야 해요.</p>
-        </div>
-      )}
       <ErrorText>{error}</ErrorText>
 
       <div className="grid gap-8 xl:grid-cols-[1fr_400px] xl:items-start">
@@ -112,83 +93,27 @@ export function DestinationBoard({
           {candidates.length === 0 && (
             <Empty>아직 후보가 없어요. {canEdit ? "추천에서 고르거나 직접 추가해 보세요." : "후보가 추가되면 투표할 수 있어요."}</Empty>
           )}
-          <ul className="grid gap-4 md:grid-cols-2">
-            {candidates.map((candidate) => {
-              const mine = candidate.voters.some((voter) => voter.is_me);
-              const chosen = candidate.id === selectedId;
-              return (
-                <li
-                  key={candidate.id}
-                  className={`flex flex-col gap-3 rounded-xl border p-5 ${chosen ? "border-accent" : "border-line"}`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="min-w-0 text-xl font-bold break-words">{candidate.name}</h3>
-                    <div className="flex shrink-0 gap-1.5">
-                      {chosen && <Badge kind="ink">확정</Badge>}
-                      {!chosen && leaders.includes(candidate) && <Badge>{leaders.length > 1 ? "공동 1위" : "1위"}</Badge>}
-                    </div>
-                  </div>
-                  {candidate.description && <p className="text-[15px] break-keep text-sub">{candidate.description}</p>}
-                  {distanceText(candidate) && <p className="text-[13px] text-sub">{distanceText(candidate)}</p>}
-                  <div className="mt-auto">
-                    <div className="h-2 overflow-hidden rounded-full bg-fill">
-                      <div
-                        className="h-full rounded-full bg-accent"
-                        style={{ width: `${(candidate.voters.length / memberCount) * 100}%` }}
-                      />
-                    </div>
-                    <p className="mt-2 text-sm">
-                      <b>{candidate.voters.length}표</b>
-                      <span className="text-sub">
-                        {candidate.voters.length > 0 &&
-                          ` · ${candidate.voters.map((voter) => (voter.is_me ? "나" : voter.name)).join(", ")}`}
-                      </span>
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      aria-pressed={mine}
-                      onClick={() =>
-                        run(() =>
-                          mine
-                            ? callApi("DELETE", `${api}/destination-vote`)
-                            : callApi("PUT", `${api}/destination-vote`, { destination_id: candidate.id }),
-                        )
-                      }
-                      className={buttonClass(mine ? "ink" : "outline", "flex-1")}
-                    >
-                      {mine ? "투표 취소" : "투표하기"}
-                    </button>
-                    {canEdit && !chosen && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => confirmPlace(candidate)}
-                        className={buttonClass("accent", "flex-1")}
-                      >
-                        이곳으로 확정
-                      </button>
-                    )}
-                  </div>
-                  {canEdit && !chosen && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => {
-                        if (candidate.voters.length && !window.confirm(`${candidate.name} 후보와 받은 표를 지울까요?`)) return;
-                        run(() => callApi("DELETE", `${api}/destinations/${candidate.id}`));
-                      }}
-                      className="cursor-pointer self-start text-sm text-sub underline"
-                    >
-                      후보에서 빼기
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          {candidates.length > 0 && (
+            <DestinationList
+              candidates={candidates}
+              selectedId={selectedId}
+              memberCount={memberCount}
+              canEdit={canEdit}
+              busy={busy}
+              onVote={(candidate) =>
+                run(() =>
+                  candidate.voters.some((voter) => voter.is_me)
+                    ? callApi("DELETE", `${api}/destination-vote`)
+                    : callApi("PUT", `${api}/destination-vote`, { destination_id: candidate.id }),
+                )
+              }
+              onConfirm={confirmPlace}
+              onRemove={(candidate) => {
+                if (candidate.voters.length && !window.confirm(`${candidate.name} 후보와 받은 표를 지울까요?`)) return;
+                run(() => callApi("DELETE", `${api}/destinations/${candidate.id}`));
+              }}
+            />
+          )}
           {candidates.length > 1 && !selected && (
             <div className="flex flex-wrap items-center gap-3 rounded-xl bg-soft px-5 py-4">
               <p className="mr-auto text-[15px]" role="status">
@@ -336,7 +261,7 @@ function TravelCompare({
   missingDepartures,
 }: {
   tripId: string;
-  candidates: Candidate[];
+  candidates: DestinationCandidate[];
   missingDepartures: number;
 }) {
   const [mode, setMode] = useState<"transit" | "car">("transit");
