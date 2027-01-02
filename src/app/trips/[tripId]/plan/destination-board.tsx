@@ -114,6 +114,7 @@ export function DestinationBoard({
           votes={Object.fromEntries(candidates.map(({ name, voters }) => [name, voters.length]))}
           active={active}
           onActive={look}
+          onClear={() => setActive(null)}
         >
           {active && (
             <LandmarkCard

@@ -28,6 +28,7 @@ export function DestinationMap({
   votes,
   active,
   onActive,
+  onClear,
   children,
 }: {
   land: string[];
@@ -35,11 +36,19 @@ export function DestinationMap({
   votes: Record<string, number>; // 후보의 이름과 표 수
   active: string | null;
   onActive: (name: string) => void;
+  onClear: () => void; // 마우스가 지도를 벗어남
   children?: ReactNode; // 고른 지역의 사진 카드
 }) {
   const [pinned, setPinned] = useState(false); // 누른 지역은 마우스를 옮겨도 그대로 둠
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      clearTimeout(leaving.current);
+    },
+    [],
+  );
   const stopWaiting = () => clearTimeout(timer.current);
   const shown = regions.find((region) => region.name === active);
   // 시·군 선은 마우스가 있는 시·도에만 그림. 마우스가 없으면(터치 화면 등) 고른 지역의 시·도
@@ -78,14 +87,26 @@ export function DestinationMap({
   const placeLeft = shown ? shown.x < 400 && shown.name !== "울릉" : false;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div
+      className="flex flex-col gap-4"
+      onPointerEnter={() => clearTimeout(leaving.current)}
+      // 지도와 사진 카드를 모두 벗어나면 지도만 남김. 터치는 제외하고, 카드로 가는 길의 틈은 잠깐 기다림
+      onPointerLeave={(event) => {
+        if (event.pointerType !== "mouse") return;
+        stopWaiting();
+        leaving.current = setTimeout(() => {
+          setPinned(false);
+          setNear(null);
+          onClear();
+        }, 300);
+      }}
+    >
       <div
         className="relative mx-auto aspect-[930/964] w-full max-w-[520px] lg:max-w-[760px]"
         onMouseEnter={() => setPinned(false)}
       >
         <svg
           viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.width} ${VIEW.height}`}
-          onMouseLeave={() => setNear(null)}
           className="size-full drop-shadow-[0_10px_30px_rgb(0_0_0/0.35)]"
           role="group"
           aria-label="대한민국 지도에서 여행지 고르기"
