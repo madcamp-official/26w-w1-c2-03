@@ -18,8 +18,8 @@ export default function Home() {
               여행 계획은 한곳에서
             </h1>
             <p className="mt-5 text-lg break-keep text-sub">
-              가고 싶은 곳을 모아 투표하고, AI가 만든 일정으로 떠나고, 정산까지 함께 끝내는 국내 그룹
-              여행 플래너
+              가고 싶은 곳을 모아 투표하고, 세 가지 일정을 비교하고, 예약과 예산까지 함께 챙기는 국내
+              그룹 여행 플래너
             </p>
             <div className="mt-5 flex gap-3">
               <Link href="/dashboard" className={buttonClass("accent")}>
@@ -40,11 +40,11 @@ export default function Home() {
               <Row left="강릉" right="3표" strong />
               <Row left="경주" right="1표" />
             </Feature>
-            <Feature title="장소와 숙소 선택" text="추천 TOP 10과 직접 추가한 곳에서 골라요">
+            <Feature title="장소와 숙소 선택" text="근처 추천과 직접 추가한 곳에서 골라요">
               <Row left="안목해변" right="✓ 골랐어요" strong />
               <Row left="중앙시장" right="+ 추가" />
             </Feature>
-            <Feature title="AI 일정 3가지" text="동선과 예산을 고려한 A/B/C안을 비교해요">
+            <Feature title="일정 3가지" text="가까운 곳끼리 묶은 A/B/C안을 비교해요">
               <div className="grid grid-cols-3 gap-2">
                 {["알뜰하게", "여유롭게", "알차게"].map((name, index) => (
                   <div
@@ -57,7 +57,7 @@ export default function Home() {
                 ))}
               </div>
             </Feature>
-            <Feature title="예약과 정산" text="예약할 곳을 챙기고 쓴 돈을 나눠요">
+            <Feature title="예약과 예산" text="예약할 곳을 챙기고 예상 비용을 확인해요">
               <Row left="숙소 예약" right="완료" strong />
               <Row left="저녁 식사" right="1인 18,000원" />
             </Feature>
