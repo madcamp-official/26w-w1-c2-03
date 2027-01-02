@@ -82,7 +82,7 @@ export function PlacesBoard({
             <ul className="grid gap-4 sm:grid-cols-2">
               {saved.map((place) => (
                 <li key={place.id} className="flex flex-col gap-3 rounded-xl border border-line p-4">
-                  <SpotInfo spot={place} />
+                  <SpotInfo spot={place} officialSource={Boolean(place.external_id)} />
                   {place.description && <p className="text-sm break-words text-sub">{place.description}</p>}
                   {place.cost_per_person !== null && (
                     <p className="text-sm font-medium">1인 {formatWon(place.cost_per_person)}</p>
@@ -126,7 +126,7 @@ export function PlacesBoard({
               <ul className="grid gap-4 sm:grid-cols-2">
                 {fresh.map((spot) => (
                   <li key={spot.external_id} className="flex flex-col justify-between gap-3 rounded-xl border border-line p-4">
-                    <SpotInfo spot={spot} />
+                    <SpotInfo spot={spot} officialSource />
                     <button type="button" disabled={busy} onClick={() => addSpot(spot)} className={buttonClass("outline")}>
                       담고 선택하기
                     </button>
@@ -160,12 +160,12 @@ export function PlacesBoard({
   );
 }
 
-export function SpotInfo({ spot }: { spot: Pick<Spot, "name" | "address" | "phone" | "image_url"> }) {
+export function SpotInfo({\n  spot,\n  officialSource = false,\n}: {\n  spot: Pick<Spot, "name" | "address" | "phone" | "image_url">;\n  officialSource?: boolean;\n}) {
   return (
     <div className="flex gap-3">
       <Photo src={spot.image_url} name={spot.name} className="size-20" />
       <div className="min-w-0">
-        <h3 className="font-bold break-words">{spot.name}</h3>
+        <h3 className="font-bold break-words">{spot.name}</h3>\n        {officialSource && (\n          <a\n            href={`https://korean.visitkorea.or.kr/search/search_list.do?keyword=${encodeURIComponent(spot.name)}`}\n            target="_blank"\n            rel="noreferrer"\n            className="mt-1 inline-flex items-center rounded-full border border-line px-2 py-0.5 text-[11px] font-medium text-sub hover:bg-soft"\n            title="한국관광공사 공식 관광정보 검색 결과 보기"\n          >\n            한국관광공사 공식 관광정보 ↗\n          </a>\n        )}
         {spot.address && <p className="mt-0.5 text-[13px] break-words text-sub">{spot.address}</p>}
         <a
           href={mapLink(spot.name)}
