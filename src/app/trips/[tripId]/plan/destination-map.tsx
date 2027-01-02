@@ -17,8 +17,6 @@ export type MapRegion = {
 };
 
 const VIEW = { x: -60, y: 12, width: 930, height: 964 };
-// 후보가 아니어도 이름을 보여줄 곳. 모두 쓰면 글자가 겹침
-const NAMED = ["서울", "춘천", "속초", "강릉", "태안", "단양", "안동", "전주", "경주", "부산", "여수", "제주"];
 // 울릉도와 독도는 오른쪽 아래 상자에 크게 그림
 const ISLAND = "translate(-950 300) scale(2)";
 
@@ -83,7 +81,8 @@ export function DestinationMap({
 
   const main = regions.filter((region) => region.name !== "울릉");
   const ulleung = regions.find((region) => region.name === "울릉");
-  const labels = main.filter(({ name }) => name === active || name in votes || NAMED.includes(name));
+  // 이름은 후보와 고른 지역에만. 일부 지역만 미리 적어 두면 들쭉날쭉해 보임
+  const labels = main.filter(({ name }) => name === active || name in votes);
   const placeLeft = shown ? shown.x < 400 && shown.name !== "울릉" : false;
 
   return (
