@@ -6,14 +6,27 @@ export type PlaceTrustBadge = {
   label: string;
   issuer: string;
   detail: string;
-  sourceUrl: string;
+  sourceUrl?: string;
   priority: number;
+};
+
+/**
+ * SNS 배지는 외부 수집 파이프라인이 검증한 공개 게시물 집계가 있을 때만 표시한다.
+ * 사용자가 공유한 게시물 URL만으로는 인기 배지를 부여하지 않는다.
+ */
+export type SocialPopularityEvidence = {
+  verified: true;
+  score: number; // 동일 지역·카테고리·관측 기간 내 정규화된 0~100 화제성 점수
+  postCount: number; // 분석에 실제 사용한 공개 게시물 표본 수
+  windowDays: number; // 7~30일
+  measuredAt: string; // ISO 날짜/시각
+  sourceUrl?: string | null; // 근거가 되는 공개 Instagram 게시물 또는 해시태그 URL
 };
 
 type MatchRule = {
   names: string[];
   badge: PlaceTrustBadge;
-  region?: "서울" | "부산";
+  region?: string;
 };
 
 const KTO_SOURCE =
@@ -220,6 +233,133 @@ const NATIONAL_PARK_NAMES: string[][] = [
   ["팔공산국립공원", "팔공산"],
 ];
 
+
+const BLUE_RIBBON_SOURCE = "https://bluer.co.kr/";
+
+// 공개된 2027 서울편·2026 전국편 자료에서 리본 3개로 확인된 식당만 우선 등록.
+// 지점 선정 여부가 확인되지 않은 프랜차이즈 지점에는 이름 부분 일치로 배지를 붙이지 않는다.
+const BLUE_RIBBON_PLACES: {
+  names: string[];
+  region: string;
+  edition: string;
+  ribbons: 3;
+}[] = [
+  ...[
+    ["가겐 by 최준호", "서울", "가겐 바이 최준호"],
+    ["강민철레스토랑", "서울"],
+    ["고료리켄", "서울", "고료리 켄"],
+    ["권숙수", "서울"],
+    ["기가스", "서울"],
+    ["다이닝마", "서울"],
+    ["더그린테이블", "서울"],
+    ["도림", "서울"],
+    ["도원S", "서울", "도원 S"],
+    ["라망시크레", "서울", "라망 시크레"],
+    ["라미띠에", "서울"],
+    ["라연", "서울"],
+    ["레스쁘아", "서울"],
+    ["모수서울", "서울", "모수 서울"],
+    ["무오키", "서울"],
+    ["미토우", "서울"],
+    ["미피아체", "서울"],
+    ["밍글스", "서울", "Mingles"],
+    ["벽제갈비더청담", "서울", "벽제갈비 더청담"],
+    ["본앤브레드", "서울"],
+    ["봉래헌", "서울"],
+    ["비스트로드욘트빌", "서울"],
+    ["삼원가든", "서울"],
+    ["세븐스도어", "서울", "세븐스 도어"],
+    ["소수헌", "서울"],
+    ["소울다이닝", "서울", "소울 다이닝"],
+    ["솔밤", "서울"],
+    ["스시조", "서울"],
+    ["스와니예", "서울"],
+    ["아리아께", "서울"],
+    ["알라프리마", "서울", "알라 프리마"],
+    ["온지음레스토랑", "서울", "온지음 레스토랑"],
+    ["이타닉가든", "서울"],
+    ["정식당", "서울"],
+    ["제로컴플렉스", "서울", "제로 컴플렉스"],
+    ["쵸이닷", "서울"],
+    ["콘티넨탈", "서울"],
+    ["테이블포포", "서울", "테이블 포포"],
+    ["팔선", "서울"],
+    ["한국의집", "서울", "한국의 집"],
+    ["호빈", "서울"],
+    ["홍보각", "서울"],
+  ].map(([name, region, alias]) => ({
+    names: [name, ...(alias ? [alias] : [])],
+    region,
+    edition: "서울의 맛집 2027",
+    ribbons: 3 as const,
+  })),
+  ...[
+    { name: "모리", region: "부산" },
+    { name: "오공공구일일", region: "대구" },
+    { name: "팔레트", region: "부산" },
+    { name: "화이트크리스마스", region: "청주" },
+  ].map((place) => ({
+    names: [place.name],
+    region: place.region,
+    edition: "전국의 맛집 2026",
+    ribbons: 3 as const,
+  })),
+];
+
+// 기존 여행지 선택 화면에서 모여가 지역 대표 명소로 큐레이션한 장소.
+// 외부 기관의 인증·수상이 아니라 모여 자체 편집 기준임을 툴팁에 명시한다.
+const REGIONAL_LANDMARKS: { region: string; names: string[] }[] = [
+  { region: "강릉", names: ["경포대", "강릉 경포대"] },
+  { region: "속초", names: ["설악산", "설악산국립공원", "설악산국립공원 설악동지구", "설악산 케이블카", "신흥사(설악산)", "금강굴", "천불동계곡"] },
+  { region: "양양", names: ["낙산사"] },
+  { region: "춘천", names: ["남이섬"] },
+  { region: "평창", names: ["대관령"] },
+  { region: "정선", names: ["민둥산"] },
+  { region: "가평", names: ["아침고요수목원"] },
+  { region: "인천", names: ["차이나타운", "인천차이나타운"] },
+  { region: "강화", names: ["전등사"] },
+  { region: "서울", names: ["경복궁"] },
+  { region: "단양", names: ["도담삼봉"] },
+  { region: "공주", names: ["공산성"] },
+  { region: "부여", names: ["궁남지"] },
+  { region: "태안", names: ["꽃지해수욕장", "꽃지 해수욕장"] },
+  { region: "보령", names: ["대천해수욕장", "대천 해수욕장"] },
+  { region: "대전", names: ["한밭수목원"] },
+  { region: "전주", names: ["한옥마을", "전주한옥마을", "전주 한옥마을"] },
+  { region: "군산", names: ["선유도"] },
+  { region: "담양", names: ["죽녹원"] },
+  { region: "여수", names: ["오동도"] },
+  { region: "순천", names: ["순천만습지", "순천만 습지"] },
+  { region: "목포", names: ["유달산"] },
+  { region: "경주", names: ["동궁과 월지"] },
+  { region: "안동", names: ["하회마을", "안동하회마을"] },
+  { region: "포항", names: ["호미곶"] },
+  { region: "대구", names: ["팔공산"] },
+  { region: "부산", names: ["광안리", "광안리해수욕장", "광안리해변"] },
+  { region: "통영", names: ["동피랑"] },
+  { region: "거제", names: ["바람의 언덕", "바람의언덕"] },
+  { region: "남해", names: ["다랭이마을", "다랭이 마을"] },
+  { region: "제주", names: ["성산일출봉", "성산 일출봉"] },
+  { region: "서귀포", names: ["천지연폭포", "천지연 폭포"] },
+];
+
+const BLUE_RIBBON_BADGE: PlaceTrustBadge = {
+  id: "blue-ribbon-survey",
+  label: "블루리본 3개",
+  issuer: "블루리본서베이",
+  detail: "해당 연도 가이드에서 리본 3개를 받은 식당. 블루리본의 최고 등급입니다.",
+  sourceUrl: BLUE_RIBBON_SOURCE,
+  priority: 52,
+};
+
+const REGIONAL_LANDMARK_BADGE: PlaceTrustBadge = {
+  id: "regional-landmark",
+  label: "지역 랜드마크",
+  issuer: "모여 큐레이션",
+  detail: "모여가 해당 지역을 대표하는 명소로 선정한 장소입니다. 외부 기관의 공식 인증·수상 표시는 아닙니다.",
+  priority: 60,
+};
+
 const MICHELIN_BADGE = (stars: 1 | 2 | 3): PlaceTrustBadge => ({
   id: `michelin-2026-${stars}-star`,
   label: `미쉐린 ${stars}스타`,
@@ -266,6 +406,22 @@ const MATCH_RULES: MatchRule[] = [
     names,
     badge: { ...NATIONAL_PARK_BADGE, detail: `국립공원 지정 · ${names[0]}` },
   })),
+  ...BLUE_RIBBON_PLACES.map((place) => ({
+    names: place.names,
+    region: place.region,
+    badge: {
+      ...BLUE_RIBBON_BADGE,
+      detail: `${place.edition} · 리본 ${place.ribbons}개`,
+    },
+  })),
+  ...REGIONAL_LANDMARKS.map((place) => ({
+    names: place.names,
+    region: place.region,
+    badge: {
+      ...REGIONAL_LANDMARK_BADGE,
+      detail: `${place.region} 지역 대표 명소로 모여가 큐레이션한 장소입니다. 외부 기관의 공식 인증·수상 표시는 아닙니다.`,
+    },
+  })),
   ...MICHELIN_2026.map((restaurant) => ({
     names: [restaurant.name, ...(restaurant.aliases ?? [])],
     region: restaurant.region,
@@ -291,7 +447,46 @@ const normalize = (value: string) =>
     .toLocaleLowerCase("ko-KR")
     .replace(/[\s·&()（）［］【】,，./_-]/g, "");
 
-export function getPlaceTrustBadges(place: { name: string; address?: string | null }): PlaceTrustBadge[] {
+function socialPopularityBadge(
+  evidence?: SocialPopularityEvidence | null,
+): PlaceTrustBadge | null {
+  if (!evidence || evidence.verified !== true) return null;
+  if (
+    !Number.isFinite(evidence.score) || evidence.score < 80 || evidence.score > 100 ||
+    !Number.isInteger(evidence.postCount) || evidence.postCount < 5 ||
+    !Number.isInteger(evidence.windowDays) || evidence.windowDays < 7 || evidence.windowDays > 30
+  ) {
+    return null;
+  }
+
+  const measuredAt = Date.parse(evidence.measuredAt);
+  const age = Date.now() - measuredAt;
+  const maxAge = 30 * 24 * 60 * 60 * 1000;
+  if (!Number.isFinite(measuredAt) || age < 0 || age > maxAge) return null;
+
+  let sourceUrl: string | undefined;
+  if (evidence.sourceUrl && URL.canParse(evidence.sourceUrl)) {
+    const url = new URL(evidence.sourceUrl);
+    if (url.protocol === "https:" && (url.hostname === "instagram.com" || url.hostname.endsWith(".instagram.com"))) {
+      sourceUrl = url.toString();
+    }
+  }
+
+  return {
+    id: "social-popular",
+    label: "SNS 인기",
+    issuer: "Instagram 공개 게시물 분석",
+    detail: `최근 ${evidence.windowDays}일 공개 게시물 ${evidence.postCount}건 분석 · 화제성 상위권 (측정 ${new Date(measuredAt).toLocaleDateString("ko-KR")})`,
+    sourceUrl,
+    priority: 58,
+  };
+}
+
+export function getPlaceTrustBadges(place: {
+  name: string;
+  address?: string | null;
+  socialPopularity?: SocialPopularityEvidence | null;
+}): PlaceTrustBadge[] {
   const name = normalize(place.name);
   const address = place.address ?? "";
 
@@ -302,8 +497,9 @@ export function getPlaceTrustBadges(place: { name: string; address?: string | nu
   });
 
   const unique = new Map<string, PlaceTrustBadge>();
-  for (const rule of matched) {
-    if (!unique.has(rule.badge.id)) unique.set(rule.badge.id, rule.badge);
+  const socialBadge = socialPopularityBadge(place.socialPopularity);
+  for (const badge of [...matched.map((rule) => rule.badge), ...(socialBadge ? [socialBadge] : [])]) {
+    if (!unique.has(badge.id)) unique.set(badge.id, badge);
   }
 
   return [...unique.values()].sort((a, b) => a.priority - b.priority).slice(0, 3);
