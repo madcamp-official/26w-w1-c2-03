@@ -1,7 +1,7 @@
 import { api, badRequest, notFound, ok } from "@/lib/api/http";
 import { todayInKorea } from "@/lib/date";
 import { getCarRoute } from "@/lib/external/naver";
-import { askAI, objectSchema } from "@/lib/external/openai";
+import { askAI, objectSchema } from "@/lib/external/gemini";
 import { getTimetables } from "@/lib/external/tago";
 import { searchNearby } from "@/lib/external/tour";
 import { findRegion } from "@/lib/geo/regions";
@@ -37,9 +37,8 @@ export const POST = api(async (request) => {
           .join(", "),
       );
     }
-    case "openai": {
+    case "gemini": {
       const answer = await askAI({
-        name: "key_check",
         instructions: "강릉을 소개하는 한국어 한 문장을 적어 주세요.",
         input: { city: "강릉" },
         schema: objectSchema({ sentence: { type: "string" } }),

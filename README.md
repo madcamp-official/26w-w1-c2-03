@@ -275,7 +275,7 @@ npm run dev
 | Backend | Next.js Route Handlers |
 | Database | Supabase (PostgreSQL) |
 | Auth / Storage | Supabase Auth (Kakao, Google 로그인), Supabase Storage |
-| AI | OpenAI API (`gpt-6-luna`) |
+| AI | Google Gemini API (`gemini-3.5-flash-lite`) |
 | Map | Naver Maps API (지도, 자동차 길찾기) |
 | 관광 정보 | 한국관광공사 국문 관광정보 서비스 |
 | 대중교통 | 국토교통부 TAGO (기차, 고속버스, 시외버스 시간표) |

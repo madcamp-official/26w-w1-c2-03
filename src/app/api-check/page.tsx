@@ -11,7 +11,7 @@ const CHECKS = [
     title: "자동차 길찾기 (네이버)",
     keys: ["NEXT_PUBLIC_NAVER_MAPS_CLIENT_ID", "NAVER_MAPS_CLIENT_SECRET"],
   },
-  { target: "openai", title: "AI 추천 (OpenAI, 부를 때마다 요금이 나감)", keys: ["OPENAI_API_KEY"] },
+  { target: "gemini", title: "AI 추천 (Gemini, 하루 무료 횟수가 정해져 있음)", keys: ["GEMINI_API_KEY"] },
 ];
 
 export default function ApiCheckPage() {

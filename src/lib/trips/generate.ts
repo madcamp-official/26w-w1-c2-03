@@ -1,7 +1,7 @@
 import type { Supabase } from "@/lib/api/auth";
 import { badRequest, unwrap } from "@/lib/api/http";
 import { tripDays } from "@/lib/date";
-import { askAI, objectSchema } from "@/lib/external/openai";
+import { askAI, objectSchema } from "@/lib/external/gemini";
 import { estimateTravel } from "./travel";
 
 // AI로 A/B/C 일정을 만드는 과정
@@ -103,7 +103,6 @@ export async function generateItineraries(supabase: Supabase, tripId: string): P
   if (stay) targets.set("S1", { kind: "stay", row: stay });
 
   const plans = await askAI<AiPlan[]>({
-    name: "trip_itineraries",
     instructions: INSTRUCTIONS,
     input: {
       destination: destination.name,

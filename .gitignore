@@ -59,3 +59,4 @@ DerivedDataCache/
 next-env.d.ts
 *.tsbuildinfo
 .vercel
+.env*
